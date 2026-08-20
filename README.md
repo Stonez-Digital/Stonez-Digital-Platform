@@ -1,29 +1,39 @@
 # Stonez Digital Platform
 
-Production website artifacts for [Stonez Digital](https://stonezdigital.com/).
+Maintainable React and Vite source for the [Stonez Digital](https://stonezdigital.com/) website.
 
-## Repository contents
+## Technology
 
-- `dist/` contains the deployable static website.
-- `public/` contains project images used by the website.
+- React 18 and TypeScript
+- Vite 6
+- Supabase authentication, database access, and contact Edge Function
+- Lucide icons
+- Vercel hosting
 
-The original application source, dependency manifest, and build configuration are not currently included in this repository. Add them before attempting source-level development or reproducible builds.
+## Local development
+
+```bash
+npm install
+npm run dev
+```
+
+Run `npm run check` and `npm run build` before publishing changes.
+
+The public Supabase URL and anonymous key have production fallbacks so the deployed contact and administration flows remain compatible. Override them with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` when needed.
 
 ## Deployment
 
-Vercel publishes the prebuilt static website from `dist/`. The root `vercel.json` declares the output directory and sends application routes to `index.html` so direct links work correctly.
+Vercel installs dependencies, runs the Vite production build, and publishes `dist/`. The root `vercel.json` declares the output directory and sends application routes to `/` so direct links work correctly.
 
-Connect this GitHub repository to a Vercel project for automatic production deployments from `main`, or deploy manually with `vercel --prod`. Add `stonezdigital.com` to the Vercel project and apply the DNS records Vercel provides before the custom domain can resolve.
+The connected Vercel project automatically deploys `main`. Add `stonezdigital.com` to that project and apply Vercel's DNS records before the custom domain can resolve.
 
-## Verification
+## Project structure
 
-Before deployment:
+- `src/components/` — shared layout and form components
+- `src/hooks/` — routing and metadata hooks
+- `src/pages/` — public, project, legal, and administrator pages
+- `src/data.ts` — structured service and project content
+- `src/config.ts` — public website and Supabase configuration
+- `public/` — static images, icons, manifest, robots, and sitemap
 
-1. Confirm `dist/site.webmanifest` parses as valid JSON.
-2. Confirm every asset referenced by `dist/index.html` exists.
-3. Run `node --check` against each JavaScript bundle in `dist/assets/`.
-4. Test the home, project, legal, contact, and administrator routes in a browser.
-
-## Important maintenance note
-
-Compiled bundles should not be edited as the normal development workflow. Restore and commit the source project, then regenerate `dist/` through its build command so releases remain reproducible and auditable.
+Generated files in `dist/` should not be edited manually. Change the source and rebuild instead.
