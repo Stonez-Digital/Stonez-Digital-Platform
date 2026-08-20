@@ -11,7 +11,9 @@ The original application source, dependency manifest, and build configuration ar
 
 ## Deployment
 
-Deploy `dist/` as the website's publish directory. The included `_redirects` file sends client-side routes to `index.html`.
+GitHub Actions publishes `dist/` to GitHub Pages after every push to `main`. The workflow can also be started manually from the repository's Actions tab.
+
+The custom domain is declared in `dist/CNAME`. Its DNS records must point to GitHub Pages before `https://stonezdigital.com/` can resolve. The included `_redirects` file remains available for hosts that support Netlify-style SPA redirects.
 
 ## Verification
 
