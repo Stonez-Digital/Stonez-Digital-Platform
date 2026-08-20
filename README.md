@@ -11,9 +11,9 @@ The original application source, dependency manifest, and build configuration ar
 
 ## Deployment
 
-GitHub Actions publishes `dist/` to GitHub Pages after every push to `main`. The workflow can also be started manually from the repository's Actions tab.
+Vercel publishes the prebuilt static website from `dist/`. The root `vercel.json` declares the output directory and sends application routes to `index.html` so direct links work correctly.
 
-The custom domain is declared in `dist/CNAME`. Its DNS records must point to GitHub Pages before `https://stonezdigital.com/` can resolve. The included `_redirects` file remains available for hosts that support Netlify-style SPA redirects.
+Connect this GitHub repository to a Vercel project for automatic production deployments from `main`, or deploy manually with `vercel --prod`. Add `stonezdigital.com` to the Vercel project and apply the DNS records Vercel provides before the custom domain can resolve.
 
 ## Verification
 
