@@ -21,6 +21,13 @@ Run `npm run check` and `npm run build` before publishing changes.
 
 The public Supabase URL and anonymous key have production fallbacks so the deployed contact and administration flows remain compatible. Override them with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` when needed.
 
+## Security contract
+
+- The administrator route requires an authenticated Supabase user with a matching `admin_users` row. Supported roles are `super_admin`, `admin`, and read-only `viewer`.
+- Supabase Row Level Security remains the authoritative control for reading or changing `contact_submissions`; the browser role check is an additional guard, not a replacement for RLS.
+- The `submit-contact` Edge Function must validate and normalize every field server-side, reject bot submissions, and apply abuse or rate limits independently of the public form.
+- Vercel applies a restrictive Content Security Policy plus anti-framing, MIME-sniffing, referrer, opener, and browser-permission headers.
+
 ## Deployment
 
 Vercel installs dependencies, runs the Vite production build, and publishes `dist/`. The root `vercel.json` declares the output directory and sends application routes to `/` so direct links work correctly.
