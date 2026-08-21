@@ -1,0 +1,4 @@
+project_id = "stonez-digital-platform"
+
+[functions.submit-contact]
+verify_jwt = false

@@ -28,6 +28,31 @@ The public Supabase URL and anonymous key have production fallbacks so the deplo
 - The `submit-contact` Edge Function must validate and normalize every field server-side, reject bot submissions, and apply abuse or rate limits independently of the public form.
 - Vercel applies a restrictive Content Security Policy plus anti-framing, MIME-sniffing, referrer, opener, and browser-permission headers.
 
+The version-controlled Supabase backend lives in `supabase/`:
+
+- `migrations/` creates the administrator roles, enquiry storage, RLS policies, grants, and atomic rate-limit function.
+- `functions/submit-contact/` validates submissions, silently handles the honeypot, enforces an origin allowlist, applies a five-request-per-hour hashed IP limit, and writes with the server-only service role.
+
+Never expose `SUPABASE_SERVICE_ROLE_KEY` or `RATE_LIMIT_SALT` to Vite. Supabase provides the service-role key to deployed Edge Functions; set the additional salt with a value of at least 32 random characters:
+
+```bash
+npx supabase login
+npx supabase link --project-ref cvqgtrseatmffnwpthhx
+npx supabase secrets set RATE_LIMIT_SALT=replace-with-a-long-random-value
+npx supabase db push
+npx supabase functions deploy submit-contact
+```
+
+Create administrator accounts through Supabase Authentication, then assign their role with a trusted SQL session:
+
+```sql
+insert into public.admin_users (user_id, role)
+values ('auth-user-uuid', 'admin')
+on conflict (user_id) do update set role = excluded.role;
+```
+
+Do not expose administrator credentials in source, test fixtures, or Vercel variables.
+
 ## Deployment
 
 Vercel installs dependencies, runs the Vite production build, and publishes `dist/`. The root `vercel.json` declares the output directory and sends application routes to `/` so direct links work correctly.
@@ -42,5 +67,6 @@ The connected Vercel project automatically deploys `main`. Add `stonezdigital.co
 - `src/data.ts` — structured service and project content
 - `src/config.ts` — public website and Supabase configuration
 - `public/` — static images, icons, manifest, robots, and sitemap
+- `supabase/` — database migrations, RLS policies, and Edge Functions
 
 Generated files in `dist/` should not be edited manually. Change the source and rebuild instead.
