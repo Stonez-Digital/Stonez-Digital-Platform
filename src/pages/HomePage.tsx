@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, Bot, BrainCircuit, Cloud, Code2, Database, ExternalLink, Gauge, Github, Layers3, LockKeyhole, Search, ShieldCheck, Sparkles, Workflow } from 'lucide-react'
 import { ContactForm } from '../components/ContactForm'
 import { SectionHeading, SiteLayout } from '../components/Layout'
-import { process, projects, services, type ProjectStatus } from '../data'
+import { process, projects, services } from '../data'
 import { useMetadata } from '../hooks/useMetadata'
 
 type Props = { navigate: (path: string) => void }
