@@ -19,7 +19,7 @@ npm run dev
 
 Run `npm run check` and `npm run build` before publishing changes.
 
-The public Supabase URL and anonymous key have production fallbacks so the deployed contact and administration flows remain compatible. Override them with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` when needed.
+The public Supabase URL and publishable key have production fallbacks so the deployed contact and administration flows use the Stonez Digital-owned Supabase project. Override them with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` when needed.
 
 ## Security contract
 
@@ -37,11 +37,12 @@ Never expose `SUPABASE_SERVICE_ROLE_KEY` or `RATE_LIMIT_SALT` to Vite. Supabase 
 
 ```bash
 npx supabase login
-npx supabase link --project-ref cvqgtrseatmffnwpthhx
-npx supabase secrets set RATE_LIMIT_SALT=replace-with-a-long-random-value
-npx supabase db push
+npx supabase link --project-ref esueoyfmbaentkmlgnxx
+npx supabase secrets set RATE_LIMIT_SALT="$(openssl rand -hex 32)"
 npx supabase functions deploy submit-contact
 ```
+
+The schema for the current project has already been applied and recorded through the Supabase integration. Reconcile the local migration filenames with the remote migration history before running `npx supabase db push`; do not push migrations until that comparison is complete.
 
 Create administrator accounts through Supabase Authentication, then assign their role with a trusted SQL session:
 
