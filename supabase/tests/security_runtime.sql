@@ -43,13 +43,12 @@ SELECT extensions.is(
   1,
   'viewer can read only their own admin role row'
 );
+UPDATE public.contact_submissions SET status = 'contacted'
+WHERE id = '20000000-0000-4000-8000-000000000001';
 SELECT extensions.is(
-  (WITH changed AS (
-    UPDATE public.contact_submissions SET status = 'contacted'
-    WHERE id = '20000000-0000-4000-8000-000000000001'
-    RETURNING id
-  ) SELECT count(*)::integer FROM changed),
-  0,
+  (SELECT status FROM public.contact_submissions
+   WHERE id = '20000000-0000-4000-8000-000000000001'),
+  'new',
   'viewer cannot update enquiry status'
 );
 RESET ROLE;
@@ -74,14 +73,13 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 SELECT set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
+UPDATE public.contact_submissions
+SET status = 'contacted', internal_notes = 'updated by synthetic admin test'
+WHERE id = '20000000-0000-4000-8000-000000000001';
 SELECT extensions.is(
-  (WITH changed AS (
-    UPDATE public.contact_submissions
-    SET status = 'contacted', internal_notes = 'updated by synthetic admin test'
-    WHERE id = '20000000-0000-4000-8000-000000000001'
-    RETURNING id
-  ) SELECT count(*)::integer FROM changed),
-  1,
+  (SELECT status || ':' || internal_notes FROM public.contact_submissions
+   WHERE id = '20000000-0000-4000-8000-000000000001'),
+  'contacted:updated by synthetic admin test',
   'admin can update permitted status and internal notes'
 );
 SELECT extensions.throws_ok(
