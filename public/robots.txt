@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://stonezdigital.com/sitemap.xml
+Sitemap: https://stonez-digital-platform.pages.dev/sitemap.xml
