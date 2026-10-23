@@ -8,8 +8,8 @@ export const site = {
   linkedin: 'https://www.linkedin.com/in/onoja-monday-ojonugba-2084b3404',
 } as const
 
-export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://cvqgtrseatmffnwpthhx.supabase.co'
-export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN2cWd0cnNlYXRtZmZud3B0aGh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyMjgyOTksImV4cCI6MjEwMjgwNDI5OX0.-R5OHYw7ogII3WixQZ3UaA09X6s1O64w0XmNEWSxN0o'
+export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://esueoyfmbaentkmlgnxx.supabase.co'
+export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_qZuesnGhFvMM3SIs66OSyg_X-_A2Sj2'
 
 export function whatsappUrl(message = 'Hello Stonez Digital, I would like to discuss a project.') {
   return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`
