@@ -42,7 +42,6 @@ export const projects: Project[] = [
     capabilities: ['School administration', 'Enrollment workflows', 'Attendance', 'Assessments and results', 'Timetables', 'Role-based access', 'Operational reporting'],
     status: 'Testing & Validation',
     statusNote: 'Core workflows and acceptance checks have been exercised; additional authenticated end-to-end and access-isolation checks remain before making broader readiness claims.',
-    image: '/school-management/image.png',
     liveUrl: 'https://stonez-school-management.onojamondayojonugba.workers.dev',
     repositoryUrl: 'https://github.com/Stonez-Digital/user-management-app',
     technologies: ['Next.js', 'Go', 'Gin', 'Supabase', 'Cloudflare', 'Render'],
