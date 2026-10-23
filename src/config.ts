@@ -2,8 +2,8 @@ export const site = {
   name: 'Stonez Digital',
   domain: 'https://stonezdigital.com',
   email: 'stonezdigital217@gmail.com',
-  whatsapp: '2348168445264',
-  whatsappDisplay: '+234 816 844 5264',
+  whatsapp: '2347053422790',
+  whatsappDisplay: '+234 705 342 2790',
   github: 'https://github.com/Onoja217',
   linkedin: 'https://www.linkedin.com/in/onoja-monday-ojonugba-2084b3404',
 } as const
