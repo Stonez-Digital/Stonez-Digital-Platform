@@ -3,7 +3,7 @@
 -- All fixture writes are rolled back at the end of the test transaction.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(7);
+SELECT extensions.plan(8);
 
 -- Synthetic users are created in the local auth schema only; no external project is used.
 INSERT INTO auth.users (
@@ -85,12 +85,20 @@ SELECT extensions.is(
   'admin can update permitted status and internal notes'
 );
 SELECT extensions.throws_ok(
-  $$ UPDATE public.contact_submissions
+  $ UPDATE public.contact_submissions
      SET email = 'changed@example.invalid'
-     WHERE id = '20000000-0000-4000-8000-000000000001' $$,
+     WHERE id = '20000000-0000-4000-8000-000000000001' $,
   '42501',
   NULL,
   'admin cannot update protected email column'
+);
+SELECT extensions.throws_ok(
+  $ UPDATE public.contact_submissions
+     SET description = 'changed by unauthorized test'
+     WHERE id = '20000000-0000-4000-8000-000000000001' $,
+  '42501',
+  NULL,
+  'admin cannot update protected description column'
 );
 RESET ROLE;
 
