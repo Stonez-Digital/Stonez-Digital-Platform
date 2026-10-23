@@ -8,7 +8,7 @@ Maintainable React and Vite source for the [Stonez Digital](https://stonezdigita
 - Vite 6
 - Supabase authentication, database access, and contact Edge Function
 - Lucide icons
-- Vercel production hosting, with Cloudflare Pages configured for migration validation
+- Cloudflare Pages hosting
 
 ## Local development
 
@@ -26,7 +26,7 @@ The public Supabase URL and publishable key have production fallbacks so the dep
 - The administrator route requires an authenticated Supabase user with a matching `admin_users` row. Supported roles are `super_admin`, `admin`, and read-only `viewer`.
 - Supabase Row Level Security remains the authoritative control for reading or changing `contact_submissions`; the browser role check is an additional guard, not a replacement for RLS.
 - The `submit-contact` Edge Function must validate and normalize every field server-side, reject bot submissions, and apply abuse or rate limits independently of the public form.
-- The current Vercel deployment applies a restrictive Content Security Policy plus anti-framing, MIME-sniffing, referrer, opener, and browser-permission headers. Verify equivalent headers before moving the custom domain to another host.
+- Cloudflare Pages serves equivalent security headers from `public/_headers`; verify response headers and browser behaviour after each deployment.
 
 The version-controlled Supabase backend lives in `supabase/`:
 
@@ -56,14 +56,14 @@ Do not expose administrator credentials in source, test fixtures, or hosting var
 
 ## Deployment
 
-- **Current production:** Vercel. Keep the existing production deployment and custom-domain DNS unchanged until Cloudflare has passed build, route, contact-form, administrator-access, and security-header checks.
-- **Cloudflare Pages validation project:** `stonez-digital-platform.pages.dev`.
+- **Current deployment:** Cloudflare Pages at `https://stonez-digital-platform.pages.dev`.
+- No custom domain is configured yet; the Pages URL is the current public address.
 - **Build command:** `npm run build`.
 - **Build output directory:** `dist/`.
 - **Root directory:** repository root.
 - **Public Supabase configuration:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. These are browser-visible public configuration values; never put service-role credentials in Vite variables.
 
-The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, and this README. Validate a successful production deployment and run the application smoke tests before changing the custom domain. The `vercel.json` file remains for the existing Vercel deployment.
+The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, and this README. The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, and production-build checks. `vercel.json` is retained as an unused legacy configuration file.
 
 ## Project structure
 
