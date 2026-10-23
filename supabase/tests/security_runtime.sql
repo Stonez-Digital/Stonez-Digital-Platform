@@ -83,17 +83,17 @@ SELECT extensions.is(
   'admin can update permitted status and internal notes'
 );
 SELECT extensions.throws_ok(
-  $ UPDATE public.contact_submissions
+  $$ UPDATE public.contact_submissions
      SET email = 'changed@example.invalid'
-     WHERE id = '20000000-0000-4000-8000-000000000001' $,
+     WHERE id = '20000000-0000-4000-8000-000000000001' $$,
   '42501',
   NULL,
   'admin cannot update protected email column'
 );
 SELECT extensions.throws_ok(
-  $ UPDATE public.contact_submissions
+  $$ UPDATE public.contact_submissions
      SET description = 'changed by unauthorized test'
-     WHERE id = '20000000-0000-4000-8000-000000000001' $,
+     WHERE id = '20000000-0000-4000-8000-000000000001' $$,
   '42501',
   NULL,
   'admin cannot update protected description column'
