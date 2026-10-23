@@ -39,9 +39,10 @@ Never expose `SUPABASE_SERVICE_ROLE_KEY` or `RATE_LIMIT_SALT` to Vite. Supabase 
 npx supabase login
 npx supabase link --project-ref esueoyfmbaentkmlgnxx
 npx supabase secrets set RATE_LIMIT_SALT="$(openssl rand -hex 32)"
-npx supabase db push
 npx supabase functions deploy submit-contact
 ```
+
+The schema for the current project has already been applied and recorded through the Supabase integration. Reconcile the local migration filenames with the remote migration history before running `npx supabase db push`; do not push migrations until that comparison is complete.
 
 Create administrator accounts through Supabase Authentication, then assign their role with a trusted SQL session:
 
