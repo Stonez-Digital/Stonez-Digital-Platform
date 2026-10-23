@@ -1,54 +1,86 @@
+export type ProjectStatus = 'Live' | 'In Development' | 'Testing & Validation' | 'Research & Development'
+
 export type Project = {
   slug: string
   name: string
   tagline: string
   description: string
   capabilities: string[]
-  status: string
+  status: ProjectStatus
   image?: string
   overview: string[]
+  repositoryUrl?: string
+  liveUrl?: string
+  technologies?: string[]
+  statusNote: string
 }
 
 export const projects: Project[] = [
-  {
-    slug: 'aije',
-    name: 'AIJE',
-    tagline: 'AI-Powered Community Safety & Early-Warning Platform',
-    description: 'A community safety initiative that combines intelligent monitoring with community participation to help identify threats earlier and communicate critical information faster.',
-    capabilities: ['Emergency reporting', 'Community alerts', 'Role-based dashboards', 'Community-watch coordination', 'AI-assisted monitoring', 'Incident intelligence'],
-    status: 'In active development',
-    image: '/aije/image.png',
-    overview: [
-      'AIJE is designed around the realities of community safety: information is often fragmented, alerts arrive late, and coordination across responders can be difficult.',
-      'The platform creates a shared digital layer for incident reporting, early warning, community coordination, and responsible use of AI-assisted analysis.',
-      'Future development includes stronger predictive capabilities, deeper community coordination tools, and integration with emergency and communication systems.',
-    ],
-  },
   {
     slug: 'career-care-center',
     name: 'Career Care Center',
     tagline: 'Digital Organizational Platform',
     description: 'A digital platform supporting programme applications, users, interns, mentors, volunteers, events, resources, communication, donations, and administrative operations.',
     capabilities: ['User registration', 'Role-based dashboards', 'Programme applications', 'Mentor management', 'Volunteer management', 'Events', 'Donations', 'Administration'],
-    status: 'Platform delivery',
+    status: 'Live',
+    statusNote: 'A public deployment is available. Individual workflows may continue to evolve.',
     image: '/career-care-center/image.png',
+    liveUrl: 'https://careercarecenter.com.ng',
+    repositoryUrl: 'https://github.com/Stonez-Digital/career-care-center',
+    technologies: ['Next.js', 'Supabase', 'Paystack'],
     overview: [
-      'The platform brings disconnected organizational workflows into a single secure system designed around staff, participants, mentors, volunteers, and supporters.',
-      'Role-aware experiences simplify applications, programme administration, communications, event management, resources, and operational reporting.',
-      'Its modular architecture supports future programmes and workflows without forcing the organization to replace the whole platform.',
+      'The platform brings organizational workflows into a shared digital system designed around staff, participants, mentors, volunteers, and supporters.',
+      'Role-aware experiences support programme applications, administration, communications, event management, resources, and operational workflows.',
+      'The public website is available; specific feature claims should be understood in the context of the current deployed version.',
+    ],
+  },
+  {
+    slug: 'school-management-platform',
+    name: 'School Management Platform',
+    tagline: 'Multi-school Administration & Academic Workflows',
+    description: 'A school management application built around role-aware access and academic workflows for school administrators, teachers, students, parents, and operational staff.',
+    capabilities: ['School administration', 'Enrollment workflows', 'Attendance', 'Assessments and results', 'Timetables', 'Role-based access', 'Operational reporting'],
+    status: 'Testing & Validation',
+    statusNote: 'Core workflows and acceptance checks have been exercised; additional authenticated end-to-end and access-isolation checks remain before making broader readiness claims.',
+    image: '/school-management/image.png',
+    liveUrl: 'https://stonez-school-management.onojamondayojonugba.workers.dev',
+    repositoryUrl: 'https://github.com/Stonez-Digital/user-management-app',
+    technologies: ['Next.js', 'Go', 'Gin', 'Supabase', 'Cloudflare', 'Render'],
+    overview: [
+      'The platform is designed to support multiple schools with role-specific experiences for administrators, teachers, students, parents, and staff.',
+      'Its workflows cover school operations and academic activities, including enrollment, attendance, assessments, results, and timetables.',
+      'The project is in testing and validation. Some production acceptance checks have passed, while additional student-flow and cross-account access verification remains outstanding.',
+    ],
+  },
+  {
+    slug: 'aije',
+    name: 'AIJE',
+    tagline: 'AI-Powered Community Safety & Early-Warning Platform',
+    description: 'A community safety initiative combining incident reporting, community participation, and AI-assisted monitoring to help communities communicate critical information sooner.',
+    capabilities: ['Emergency reporting', 'Community alerts', 'Role-based dashboards', 'Community-watch coordination', 'AI-assisted monitoring', 'Incident intelligence'],
+    status: 'In Development',
+    statusNote: 'Active product development. It is not represented here as a completed community pilot.',
+    image: '/aije/image.png',
+    repositoryUrl: 'https://github.com/Onoja217/AIJE-Development-Roadmap',
+    technologies: ['TypeScript', 'Supabase', 'Cloudflare'],
+    overview: [
+      'AIJE is designed around community safety challenges where information can be fragmented, alerts may arrive late, and coordination across responders can be difficult.',
+      'The platform aims to provide a shared digital layer for incident reporting, early warning, community coordination, and responsible AI-assisted analysis.',
+      'Further development and real-world validation are required. The project is not described as an operating community pilot.',
     ],
   },
   {
     slug: 'ai-security-agent',
     name: 'AI Security Agent',
-    tagline: 'Intelligent Cybersecurity & Security Agent Research',
-    description: 'An ongoing initiative exploring intelligent security agents that can support personal and organizational digital protection.',
-    capabilities: ['Security monitoring', 'Suspicious activity detection', 'File protection', 'Credential protection', 'Intelligent alerts', 'Automation', 'AI-assisted analysis'],
-    status: 'Research & development',
+    tagline: 'Intelligent Cybersecurity Research & Development',
+    description: 'An ongoing research initiative exploring how carefully scoped intelligent agents could support personal and organizational digital protection.',
+    capabilities: ['Security monitoring concepts', 'Suspicious activity analysis', 'Protective workflows', 'Intelligent alerts', 'Defensive automation research', 'AI-assisted analysis'],
+    status: 'Research & Development',
+    statusNote: 'Exploratory work; capabilities are not presented as a production-ready security product.',
     overview: [
-      'This research explores how carefully scoped AI agents can assist users and security teams by interpreting signals, prioritizing suspicious activity, and supporting faster response.',
+      'This research explores how AI-assisted agents may help interpret security signals, prioritize suspicious activity, and support faster defensive response.',
       'The work emphasizes privacy, human oversight, least privilege, clear audit trails, and resilient defensive controls.',
-      'Public descriptions intentionally avoid confidential architecture, credentials, and operational security details.',
+      'Public descriptions intentionally avoid confidential architecture, credentials, and sensitive operational security details.',
     ],
   },
 ]
