@@ -63,7 +63,7 @@ Do not expose administrator credentials in source, test fixtures, or hosting var
 - **Root directory:** repository root.
 - **Public Supabase configuration:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. These are browser-visible public configuration values; never put service-role credentials in Vite variables.
 
-The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`, with production builds enabled for repository changes. Validate a successful production deployment and run the application smoke tests before changing the custom domain. The `vercel.json` file remains for the existing Vercel deployment.
+The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, and this README. Validate a successful production deployment and run the application smoke tests before changing the custom domain. The `vercel.json` file remains for the existing Vercel deployment.
 
 ## Project structure
 
