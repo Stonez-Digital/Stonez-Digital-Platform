@@ -4,27 +4,24 @@
 DO $$
 DECLARE
   policy_count integer;
-  function_config text;
+  function_config text[];
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relname = 'admin_users' AND c.relrowsecurity
   ) THEN
     RAISE EXCEPTION 'Security contract failed: public.admin_users must have RLS enabled';
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relname = 'contact_submissions' AND c.relrowsecurity
   ) THEN
     RAISE EXCEPTION 'Security contract failed: public.contact_submissions must have RLS enabled';
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relname = 'contact_rate_limits' AND c.relrowsecurity
   ) THEN
     RAISE EXCEPTION 'Security contract failed: public.contact_rate_limits must have RLS enabled';
@@ -96,12 +93,12 @@ BEGIN
     RAISE EXCEPTION 'Security contract failed: rate-limit RPC must be callable only by service_role';
   END IF;
 
-  SELECT p.proconfig::text INTO function_config
+  SELECT p.proconfig INTO function_config
   FROM pg_proc p
   WHERE p.oid = 'public.check_contact_rate_limit(text,integer,integer)'::regprocedure
     AND p.prosecdef;
 
-  IF function_config IS NULL OR function_config NOT LIKE '%search_path=""%' THEN
+  IF function_config IS NULL OR NOT (function_config @> ARRAY['search_path=""']::text[]) THEN
     RAISE EXCEPTION 'Security contract failed: rate-limit RPC must be SECURITY DEFINER with an empty search_path';
   END IF;
 
