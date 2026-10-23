@@ -1,0 +1,98 @@
+-- Runtime RLS/privilege tests using synthetic local-only identities and contact rows.
+-- This test runs only in the local Supabase database created by the CI workflow.
+-- All fixture writes are rolled back at the end of the test transaction.
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(8);
+
+-- Synthetic users are created in the local auth schema only; no external project is used.
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) VALUES
+  ('10000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated',
+   'security-viewer-runtime@example.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('10000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated',
+   'security-admin-runtime@example.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('10000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated',
+   'security-outsider-runtime@example.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
+
+INSERT INTO public.admin_users (user_id, role) VALUES
+  ('10000000-0000-4000-8000-000000000001', 'viewer'),
+  ('10000000-0000-4000-8000-000000000002', 'admin');
+
+INSERT INTO public.contact_submissions (
+  id, full_name, email, project_type, description, status, internal_notes
+) VALUES (
+  '20000000-0000-4000-8000-000000000001',
+  'Synthetic Runtime Test', 'runtime-test@example.invalid', 'website',
+  'Synthetic fixture; no real contact information.', 'new', 'initial note'
+);
+
+-- Viewer may read enquiries but may not update them.
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+SELECT set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.contact_submissions),
+  1,
+  'viewer can read the synthetic enquiry'
+);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.admin_users),
+  1,
+  'viewer can read only their own admin role row'
+);
+SELECT extensions.is(
+  (WITH changed AS (
+    UPDATE public.contact_submissions SET status = 'contacted'
+    WHERE id = '20000000-0000-4000-8000-000000000001'
+    RETURNING id
+  ) SELECT count(*)::integer FROM changed),
+  0,
+  'viewer cannot update enquiry status'
+);
+RESET ROLE;
+
+-- A signed-in user with no admin_users row must not see enquiries or other role rows.
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', true);
+SELECT set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.contact_submissions),
+  0,
+  'non-admin authenticated user cannot read enquiries'
+);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.admin_users),
+  0,
+  'non-admin authenticated user cannot read admin role rows'
+);
+RESET ROLE;
+
+-- Admin may update the permitted status and notes columns, but not protected contact fields.
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+SELECT set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (WITH changed AS (
+    UPDATE public.contact_submissions
+    SET status = 'contacted', internal_notes = 'updated by synthetic admin test'
+    WHERE id = '20000000-0000-4000-8000-000000000001'
+    RETURNING id
+  ) SELECT count(*)::integer FROM changed),
+  1,
+  'admin can update permitted status and internal notes'
+);
+SELECT extensions.throws_ok(
+  $$ UPDATE public.contact_submissions
+     SET email = 'changed@example.invalid'
+     WHERE id = '20000000-0000-4000-8000-000000000001' $$,
+  '42501',
+  NULL,
+  'admin cannot update protected email column'
+);
+RESET ROLE;
+
+SELECT * FROM extensions.finish();
+ROLLBACK;
