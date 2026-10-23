@@ -4,6 +4,7 @@ const allowedOrigins = new Set([
   'https://stonezdigital.com',
   'https://www.stonezdigital.com',
   'https://stonez-digital-platform.vercel.app',
+  'https://stonez-digital-platform.pages.dev',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ])
