@@ -3,7 +3,7 @@
 -- All fixture writes are rolled back at the end of the test transaction.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(8);
+SELECT extensions.plan(12);
 
 -- Synthetic users are created in the local auth schema only; no external project is used.
 INSERT INTO auth.users (
@@ -15,11 +15,14 @@ INSERT INTO auth.users (
   ('10000000-0000-4000-8000-000000000002', 'authenticated', 'authenticated',
    'security-admin-runtime@example.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
   ('10000000-0000-4000-8000-000000000003', 'authenticated', 'authenticated',
-   'security-outsider-runtime@example.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
+   'security-outsider-runtime@example.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
+  ('10000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated',
+   'security-super-admin-runtime@example.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now());
 
 INSERT INTO public.admin_users (user_id, role) VALUES
   ('10000000-0000-4000-8000-000000000001', 'viewer'),
-  ('10000000-0000-4000-8000-000000000002', 'admin');
+  ('10000000-0000-4000-8000-000000000002', 'admin'),
+  ('10000000-0000-4000-8000-000000000004', 'super_admin');
 
 INSERT INTO public.contact_submissions (
   id, full_name, email, project_type, description, status, internal_notes
@@ -28,6 +31,16 @@ INSERT INTO public.contact_submissions (
   'Synthetic Runtime Test', 'runtime-test@example.invalid', 'website',
   'Synthetic fixture; no real contact information.', 'new', 'initial note'
 );
+
+-- Anonymous clients must not read protected contact fields.
+SET LOCAL ROLE anon;
+SELECT extensions.throws_ok(
+  $$ SELECT email FROM public.contact_submissions $$,
+  '42501',
+  NULL,
+  'anon cannot read contact enquiry email'
+);
+RESET ROLE;
 
 -- Viewer may read enquiries but may not update them.
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
@@ -69,7 +82,7 @@ SELECT extensions.is(
 );
 RESET ROLE;
 
--- Admin may update the permitted status and notes columns, but not protected contact fields.
+-- Admin may update permitted columns, but cannot alter protected fields or insert/delete rows.
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 SELECT set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
@@ -97,6 +110,36 @@ SELECT extensions.throws_ok(
   '42501',
   NULL,
   'admin cannot update protected description column'
+);
+SELECT extensions.throws_ok(
+  $$ INSERT INTO public.contact_submissions
+     (full_name, email, project_type, description)
+     VALUES ('Synthetic Unauthorized Insert', 'insert@example.invalid', 'website', 'synthetic') $$,
+  '42501',
+  NULL,
+  'admin cannot insert contact submissions directly'
+);
+SELECT extensions.throws_ok(
+  $$ DELETE FROM public.contact_submissions
+     WHERE id = '20000000-0000-4000-8000-000000000001' $$,
+  '42501',
+  NULL,
+  'admin cannot delete contact submissions'
+);
+RESET ROLE;
+
+-- Super-admin can also update the allowed status and notes fields.
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+SELECT set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+UPDATE public.contact_submissions
+SET status = 'resolved', internal_notes = 'updated by synthetic super-admin test'
+WHERE id = '20000000-0000-4000-8000-000000000001';
+SELECT extensions.is(
+  (SELECT status || ':' || internal_notes FROM public.contact_submissions
+   WHERE id = '20000000-0000-4000-8000-000000000001'),
+  'resolved:updated by synthetic super-admin test',
+  'super_admin can update permitted status and internal notes'
 );
 RESET ROLE;
 
