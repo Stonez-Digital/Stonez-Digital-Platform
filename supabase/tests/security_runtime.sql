@@ -3,7 +3,7 @@
 -- All fixture writes are rolled back at the end of the test transaction.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(8);
+SELECT extensions.plan(7);
 
 -- Synthetic users are created in the local auth schema only; no external project is used.
 INSERT INTO auth.users (
