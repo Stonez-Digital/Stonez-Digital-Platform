@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Github } from 'lucide-react'
 import { SiteLayout } from '../components/Layout'
 import { projects } from '../data'
 import { useMetadata } from '../hooks/useMetadata'
@@ -19,9 +19,9 @@ export default function ProjectPage({ slug, navigate }: Props) {
   return (
     <SiteLayout navigate={navigate}>
       <main className="project-page">
-        <section className="project-hero"><div className="shell"><button className="back-link" onClick={() => navigate('/')}><ArrowLeft/>Back to projects</button><span className="pill">{project.status}</span><h1>{project.name}</h1><h2>{project.tagline}</h2><p>{project.description}</p></div></section>
+        <section className="project-hero"><div className="shell"><button className="back-link" onClick={() => navigate('/')}><ArrowLeft/>Back to portfolio</button><span className={`status status-${project.status.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{project.status}</span><h1>{project.name}</h1><h2>{project.tagline}</h2><p>{project.description}</p><p className="project-status-note">{project.statusNote}</p><div className="project-external-links">{project.liveUrl ? <a className="button" href={project.liveUrl} target="_blank" rel="noreferrer">Open live project <ExternalLink/></a> : null}{project.repositoryUrl ? <a className="button secondary" href={project.repositoryUrl} target="_blank" rel="noreferrer">View source <Github/></a> : null}</div></div></section>
         {project.image ? <section className="shell project-image"><img src={project.image} alt={`${project.name} platform preview`} /></section> : null}
-        <section className="section"><div className="shell project-content"><div><span className="eyebrow">Project Overview</span>{project.overview.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div><aside className="card"><h3>Core capabilities</h3><ul>{project.capabilities.map((capability) => <li key={capability}><CheckCircle2/>{capability}</li>)}</ul></aside></div></section>
+        <section className="section"><div className="shell project-content"><div><span className="eyebrow">Project overview</span>{project.overview.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}<h2 className="case-study-heading">Current status</h2><p>{project.statusNote}</p>{project.technologies?.length ? <><h2 className="case-study-heading">Technology</h2><div className="technology-list technology-list-large">{project.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div></> : null}</div><aside className="card"><h3>Core capabilities</h3><ul>{project.capabilities.map((capability) => <li key={capability}><CheckCircle2/>{capability}</li>)}</ul><p className="case-study-disclaimer">Capabilities describe the project's scope and direction. Refer to the current live product and repository for implementation details.</p></aside></div></section>
         <section className="project-cta"><div className="shell"><h2>Have a challenge that needs a thoughtful digital solution?</h2><button className="button" onClick={() => { navigate('/'); window.setTimeout(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }), 20) }}>Start a conversation <ArrowRight/></button></div></section>
       </main>
     </SiteLayout>
