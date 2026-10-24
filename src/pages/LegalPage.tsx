@@ -10,6 +10,7 @@ const content = {
       ['Information we collect', 'When you submit an enquiry, we may collect your name, email, phone number, organization, project details, budget, timeline, and preferred contact method.'],
       ['How we use information', 'We use enquiry information to understand your needs, respond to your request, prepare for discussions, and improve our services.'],
       ['Security practices', 'We apply reasonable technical and organizational safeguards. Access to stored enquiries is restricted through authenticated administrator policies.'],
+      ['Security and activity logs', 'For security and site administration, we record successful administrator sign-ins and sign-outs, password recovery and update events when an authenticated session is available, page visits while signed in, and contact enquiry submissions and administrative changes. Access to activity history is restricted to authorized administrator accounts. Audit records do not copy internal note contents or passwords.'],
       ['Data retention', 'Information is retained only as long as reasonably necessary to manage the request, maintain business records, resolve disputes, and meet applicable obligations.'],
       ['Third-party services', 'The website uses Supabase for secure authentication, data storage, and server-side processing. External links operate under their own privacy policies.'],
       ['Your choices', `Contact ${site.email} to ask about submitted information, request a correction, or request removal, subject to verification and applicable obligations.`],
@@ -33,5 +34,5 @@ export function LegalPage({ kind, navigate }: { kind: keyof typeof content; navi
   const page = content[kind]
   useMetadata({ title: `${page.title} — Stonez Digital`, description: page.description, path: `/${kind}` })
   const Icon = kind === 'privacy' ? ShieldCheck : FileText
-  return <main className="legal-page"><div className="legal-wrap"><button className="back-link" onClick={() => navigate('/')}><ArrowLeft/>Back to Stonez Digital</button><header><Icon/><span className="eyebrow">Stonez Digital</span><h1>{page.title}</h1><p>{page.intro}</p></header><div className="legal-sections">{page.sections.map(([heading, body]) => <section className="card" key={heading}><h2>{heading}</h2><p>{body}</p></section>)}</div><p className="last-reviewed">Last reviewed: August 2026</p></div></main>
+  return <main className="legal-page"><div className="legal-wrap"><button className="back-link" onClick={() => navigate('/')}><ArrowLeft/>Back to Stonez Digital</button><header><Icon/><span className="eyebrow">Stonez Digital</span><h1>{page.title}</h1><p>{page.intro}</p></header><div className="legal-sections">{page.sections.map(([heading, body]) => <section className="card" key={heading}><h2>{heading}</h2><p>{body}</p></section>)}</div><p className="last-reviewed">Last reviewed: October 2026</p></div></main>
 }
