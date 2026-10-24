@@ -44,7 +44,8 @@ jobs:
         env:
           SUPABASE_URL: http://127.0.0.1:54321
           SUPABASE_SERVICE_ROLE_KEY: local-runtime-test-key
-          RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars\n          TURNSTILE_SECRET_KEY: local-runtime-turnstile-secret
+          RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars
+          TURNSTILE_SECRET_KEY: local-runtime-turnstile-secret
         run: |
           set -euo pipefail
 
