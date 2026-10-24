@@ -46,7 +46,7 @@ function isAllowedOrigin(origin: string | null) {
   if (allowedOrigins.has(origin)) return true
   try {
     const parsed = new URL(origin)
-    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.stonez-digital-platform.pages.dev')
+    return parsed.origin === origin && parsed.protocol === 'https:' && parsed.hostname.endsWith('.stonez-digital-platform.pages.dev')
   } catch {
     return false
   }
@@ -54,7 +54,7 @@ function isAllowedOrigin(origin: string | null) {
 
 function corsHeaders(origin: string | null) {
   return isAllowedOrigin(origin)
-    ? { 'Access-Control-Allow-Origin': origin!, Vary: 'Origin' }
+    ? { 'Access-Control-Allow-Origin': origin ?? '', Vary: 'Origin' }
     : {}
 }
 
