@@ -33,6 +33,7 @@ export function ContactForm() {
         'expired-callback': () => setTurnstileToken(''),
         'error-callback': () => setTurnstileToken(''),
       })
+      turnstileWidgetId.current = widgetId
     }
     if (window.turnstile) renderWidget()
     else {
