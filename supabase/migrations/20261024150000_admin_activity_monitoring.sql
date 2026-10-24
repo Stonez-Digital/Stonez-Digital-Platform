@@ -20,7 +20,8 @@ create table if not exists public.audit_logs (
       'contact.note_changed'
     )
   ),
-  constraint audit_logs_details_object check (jsonb_typeof(details) = 'object')
+  constraint audit_logs_details_object check (jsonb_typeof(details) = 'object'),
+  constraint audit_logs_details_size check (pg_column_size(details) <= 4096)
 );
 
 alter table public.audit_logs enable row level security;
