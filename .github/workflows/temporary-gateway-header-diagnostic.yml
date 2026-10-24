@@ -20,6 +20,7 @@ jobs:
         env:
           SUPABASE_URL: https://esueoyfmbaentkmlgnxx.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_qZuesnGhFvMM3SIs66OSyg_X-_A2Sj2
+          SUPABASE_ANON_JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzdWVveWZtYmFlbnRrbWxnbnh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NDc4MjUsImV4cCI6MjEwODMyMzgyNX0.r6kfpr5Gdvd4kp-OlfzEo4DebblFY4XINV5g89Y07Ns
         run: |
           set -euo pipefail
 
@@ -29,7 +30,7 @@ jobs:
               --output "$response_file" --write-out '%{http_code}' \
               --request POST "$SUPABASE_URL/functions/v1/header-trust-diagnostic" \
               --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-              --header "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY" \
+              --header "Authorization: Bearer $SUPABASE_ANON_JWT" \
               --header 'Content-Type: application/json' \
               --header "cf-connecting-ip: $test_ip" \
               --header "x-diagnostic-test-ip: $test_ip" \
