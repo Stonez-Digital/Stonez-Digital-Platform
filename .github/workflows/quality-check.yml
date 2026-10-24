@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -71,8 +70,8 @@ jobs:
           payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
 
           missing_token_payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":""}'
-          missing_token_status=$(curl --silent --show-error --output /tmp/missing-token-response.json --write-out '%{http_code}' \\
-            --request POST --header 'content-type: application/json' \\
+          missing_token_status=$(curl --silent --show-error --output /tmp/missing-token-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
             --data "$missing_token_payload" http://127.0.0.1:8000/)
           if [ "$missing_token_status" != "400" ]; then
             cat /tmp/missing-token-response.json
@@ -80,10 +79,10 @@ jobs:
             exit 1
           fi
 
-          valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \\
-            --request POST --header 'content-type: application/json' \\
-            --header 'x-real-ip: 198.51.100.7' \\
-            --header 'x-forwarded-for: 198.51.100.8, 203.0.113.9' \\
+          valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'x-real-ip: 198.51.100.7' \
+            --header 'x-forwarded-for: 198.51.100.8, 203.0.113.9' \
             --data "$payload" http://127.0.0.1:8000/)
           if [ "$valid_status" != "200" ] || ! jq -e '.success == true' /tmp/valid-response.json >/dev/null; then
             cat /tmp/valid-response.json
@@ -98,5 +97,5 @@ jobs:
             exit 1
           fi
 
-          echo "PASS: spoofed forwarding headers and missing client IP are rejected before database access."
-          echo "PASS: a valid synthetic contact request returns HTTP 200 using only an in-memory mock; exactly one rate-limit call and one mock insert occurred."
+          echo "PASS: missing Turnstile tokens are rejected before database access."
+          echo "PASS: a valid Turnstile-verified synthetic request succeeds even when caller-controlled forwarding headers are present; only the in-memory mock was used."
