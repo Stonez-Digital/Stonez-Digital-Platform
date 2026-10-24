@@ -32,3 +32,71 @@ jobs:
         run: npm run check
       - name: Production build
         run: npm run build
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test trusted contact IP resolution
+        run: deno test --no-lock supabase/functions/_shared/client-address_test.ts
+      - name: Smoke-test contact handler with synthetic requests only
+        env:
+          SUPABASE_URL: http://127.0.0.1:9
+          SUPABASE_SERVICE_ROLE_KEY: local-runtime-test-key
+          RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars
+        run: |
+          set -euo pipefail
+
+          # This starts the function only on the ephemeral GitHub runner.
+          # The deliberately unreachable local URL prevents any database access.
+          deno run --allow-net --allow-env supabase/functions/submit-contact/index.ts > /tmp/submit-contact.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --silent --output /dev/null http://127.0.0.1:8000/ 2>/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/submit-contact.log
+            echo "Local contact handler did not start"
+            exit 1
+          fi
+
+          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; do not store this request.","website":""}'
+
+          spoofed_status=$(curl --silent --show-error --output /tmp/spoofed-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'x-real-ip: 198.51.100.7' \
+            --header 'x-forwarded-for: 198.51.100.8, 203.0.113.9' \
+            --data "$payload" http://127.0.0.1:8000/)
+          if [ "$spoofed_status" != "400" ]; then
+            cat /tmp/spoofed-response.json
+            echo "Expected spoofed forwarding headers without cf-connecting-ip to be rejected with HTTP 400; got $spoofed_status"
+            exit 1
+          fi
+
+          missing_status=$(curl --silent --show-error --output /tmp/missing-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --data "$payload" http://127.0.0.1:8000/)
+          if [ "$missing_status" != "400" ]; then
+            cat /tmp/missing-response.json
+            echo "Expected missing client address to be rejected with HTTP 400; got $missing_status"
+            exit 1
+          fi
+
+          trusted_status=$(curl --silent --show-error --output /tmp/trusted-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'cf-connecting-ip: 203.0.113.9' \
+            --data "$payload" http://127.0.0.1:8000/)
+          if [ "$trusted_status" != "500" ]; then
+            cat /tmp/trusted-response.json
+            echo "Expected a synthetic trusted-address request to reach the deliberately unreachable local database endpoint and return HTTP 500; got $trusted_status"
+            exit 1
+          fi
+
+          echo "PASS: spoofed and missing address headers are rejected before database access."
+          echo "PASS: a supplied cf-connecting-ip passes address validation; the dummy local database endpoint prevents writes."

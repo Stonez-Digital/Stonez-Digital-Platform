@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
+import { getTrustedClientAddress } from '../_shared/client-address.ts'
 
 const allowedOrigins = new Set([
   'https://stonezdigital.com',
@@ -143,8 +144,9 @@ Deno.serve(async (request) => {
     return json(500, { error: 'Service unavailable' }, origin)
   }
 
-  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  const clientAddress = request.headers.get('cf-connecting-ip') ?? request.headers.get('x-real-ip') ?? forwardedFor
+  // Supabase/Cloudflare must supply this edge-populated header. Do not fall back
+  // to x-real-ip or x-forwarded-for because callers may spoof those values.
+  const clientAddress = getTrustedClientAddress(request.headers)
   if (!clientAddress) return json(400, { error: 'Unable to identify request' }, origin)
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {

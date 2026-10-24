@@ -27,6 +27,7 @@ The public Supabase URL and publishable key have production fallbacks so the dep
 - Supabase Row Level Security remains the authoritative control for reading or changing `contact_submissions`; the browser role check is an additional guard, not a replacement for RLS.
 - The `submit-contact` Edge Function must validate and normalize every field server-side, reject bot submissions, and apply abuse or rate limits independently of the public form.
 - Cloudflare Pages serves equivalent security headers from `public/_headers`; verify response headers and browser behaviour after each deployment.
+- Contact rate limiting trusts only the edge-populated `cf-connecting-ip` header. It intentionally does not fall back to caller-controlled `x-real-ip` or `x-forwarded-for` values. Verify the deployed Supabase Edge Function receives this header before deploying this change; if it is absent, valid contact submissions will be rejected rather than bypass rate limiting.
 
 The version-controlled Supabase backend lives in `supabase/`:
 
@@ -65,7 +66,9 @@ Do not expose administrator credentials in source, test fixtures, or hosting var
 
 The site is a client-side React SPA. Because there is no top-level `404.html`, Cloudflare Pages already serves the root app for non-asset routes such as `/admin` and `/reset-password`. Do not add a catch-all `/* /index.html 200` redirect: Cloudflare reports that rule as an infinite loop and ignores it.
 
-The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Preview build watch paths are configured to include root and nested repository paths. The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, production-build checks, and the Deno contact-IP regression tests. `vercel.json` is retained as an unused legacy configuration file.
+The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic and preview builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, this README, and root and nested repository paths.
+
+The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, production-build checks, and Deno tests for trusted client-IP resolution. `vercel.json` is retained as an unused legacy configuration file.
 
 ## Project structure
 
