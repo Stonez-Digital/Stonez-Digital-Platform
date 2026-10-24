@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 
 let rateLimitCalls = 0
 let submissionInserts = 0
+const rateLimitKeyHashes = []
 
 const server = createServer(async (req, res) => {
   const chunks = []
@@ -20,18 +21,18 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && path === '/_stats') {
-    json(200, { rateLimitCalls, submissionInserts })
+    json(200, { rateLimitCalls, submissionInserts, rateLimitKeyHashes })
     return
   }
 
   if (req.method === 'POST' && path === '/rest/v1/rpc/check_contact_rate_limit') {
     rateLimitCalls += 1
     const body = JSON.parse(bodyText || '{}')
-    if (body.p_window_seconds !== 3600 || body.p_max_requests !== 5 || typeof body.p_key_hash !== 'string') {
+    if (body.p_window_seconds !== 3600 || body.p_max_requests !== 5 || !/^[a-f0-9]{64}$/.test(body.p_key_hash ?? '')) {
       json(400, { message: 'Unexpected rate-limit RPC payload' })
       return
     }
-    json(200, true)
+    rateLimitKeyHashes.push(body.p_key_hash)\n    json(200, true)
     return
   }
 
