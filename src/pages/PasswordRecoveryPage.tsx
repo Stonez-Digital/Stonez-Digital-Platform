@@ -32,7 +32,13 @@ export default function PasswordRecoveryPage({ navigate }: { navigate: (path: st
       redirectTo: `${site.domain}/reset-password`,
     })
     if (resetError) setError('We could not send the recovery email. Please try again shortly.')
-    else setMessage('If this address has an account, a password recovery link has been sent. Check your inbox and spam folder.')
+    else {
+      const { data: sessionData } = await supabase.auth.getSession()
+      if (sessionData.session) {
+        await recordActivity(supabase, sessionData.session.user.id, 'password.recovery_requested', { flow: 'email' })
+      }
+      setMessage('If this address has an account, a password recovery link has been sent. Check your inbox and spam folder.')
+    }
     setBusy(false)
   }
 
