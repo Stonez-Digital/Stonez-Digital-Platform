@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { site, supabaseAnonKey, supabaseUrl } from '../config'
 import { useMetadata } from '../hooks/useMetadata'
+import { recordActivity } from '../lib/activity'
 
 const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
@@ -31,7 +32,13 @@ export default function PasswordRecoveryPage({ navigate }: { navigate: (path: st
       redirectTo: `${site.domain}/reset-password`,
     })
     if (resetError) setError('We could not send the recovery email. Please try again shortly.')
-    else setMessage('If this address has an account, a password recovery link has been sent. Check your inbox and spam folder.')
+    else {
+      const { data: sessionData } = await supabase.auth.getSession()
+      if (sessionData.session) {
+        await recordActivity(supabase, sessionData.session.user.id, 'password.recovery_requested', { flow: 'email' }, sessionData.session.user.email ?? null)
+      }
+      setMessage('If this address has an account, a password recovery link has been sent. Check your inbox and spam folder.')
+    }
     setBusy(false)
   }
 
@@ -44,6 +51,10 @@ export default function PasswordRecoveryPage({ navigate }: { navigate: (path: st
     const { error: updateError } = await supabase.auth.updateUser({ password })
     if (updateError) setError('The password could not be updated. Request a fresh recovery link and try again.')
     else {
+      const { data: sessionData } = await supabase.auth.getSession()
+      if (sessionData.session) {
+        await recordActivity(supabase, sessionData.session.user.id, 'password.updated', { flow: 'recovery' }, sessionData.session.user.email ?? null)
+      }
       setMessage('Your password has been updated. You can now continue to the admin dashboard.')
       setPassword(''); setConfirmPassword('')
       window.setTimeout(() => navigate('/admin'), 1200)
