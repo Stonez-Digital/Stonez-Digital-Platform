@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,3 +31,90 @@ jobs:
         run: npm run check
       - name: Production build
         run: npm run build
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test trusted contact IP resolution
+        run: deno test --no-lock supabase/functions/_shared/client-address_test.ts
+      - name: Start isolated mock Supabase REST API
+        run: node scripts/ci/mock-supabase-rest.mjs > /tmp/mock-supabase.log 2>&1 &
+      - name: Smoke-test contact handler with synthetic requests only
+        env:
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_SERVICE_ROLE_KEY: local-runtime-test-key
+          RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars
+          TURNSTILE_SECRET_KEY: local-runtime-turnstile-secret
+        run: |
+          set -euo pipefail
+
+          deno run --allow-net --allow-env scripts/ci/submit-contact-test.ts > /tmp/submit-contact.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --silent --output /dev/null http://127.0.0.1:8000/ 2>/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/submit-contact.log
+            echo "Local contact handler did not start"
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:54321/_health >/dev/null
+
+          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
+
+          missing_token_payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":""}'
+          missing_token_status=$(curl --silent --show-error --output /tmp/missing-token-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --data "$missing_token_payload" http://127.0.0.1:8000/)
+          if [ "$missing_token_status" != "400" ]; then
+            cat /tmp/missing-token-response.json
+            echo "Expected a missing Turnstile token to be rejected with HTTP 400; got $missing_token_status"
+            exit 1
+          fi
+
+          invalid_token_payload="${payload/synthetic-valid-turnstile-token/synthetic-invalid-turnstile-token}"
+          invalid_token_status=$(curl --silent --show-error --output /tmp/invalid-token-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --data "$invalid_token_payload" http://127.0.0.1:8000/)
+          if [ "$invalid_token_status" != "403" ]; then
+            cat /tmp/invalid-token-response.json
+            echo "Expected an invalid Turnstile token to be rejected with HTTP 403; got $invalid_token_status"
+            exit 1
+          fi
+
+          valid_no_ip_status=$(curl --silent --show-error --output /tmp/no-ip-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --data "$payload" http://127.0.0.1:8000/)
+          if [ "$valid_no_ip_status" != "200" ] || ! jq -e '.success == true' /tmp/no-ip-response.json >/dev/null; then
+            cat /tmp/no-ip-response.json
+            echo "Expected a valid Turnstile-verified request without IP headers to return HTTP 200; got $valid_no_ip_status"
+            exit 1
+          fi
+
+          valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'x-real-ip: 198.51.100.7' \
+            --header 'x-forwarded-for: 198.51.100.8, 203.0.113.9' \
+            --data "$payload" http://127.0.0.1:8000/)
+          if [ "$valid_status" != "200" ] || ! jq -e '.success == true' /tmp/valid-response.json >/dev/null; then
+            cat /tmp/valid-response.json
+            echo "Expected a valid Turnstile-verified synthetic request to return HTTP 200; got $valid_status"
+            exit 1
+          fi
+
+          stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
+          if ! jq -e '.rateLimitCalls == 2 and .submissionInserts == 2 and (.rateLimitKeyHashes | length) == 2 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1]' <<<"$stats" >/dev/null; then
+            echo "Unexpected mock database call counts after rejected and accepted requests:"
+            jq . <<<"$stats"
+            exit 1
+          fi
+
+          echo "PASS: missing and invalid Turnstile tokens are rejected before database access."
+          echo "PASS: valid Turnstile-verified requests succeed both with no IP headers and with spoofed forwarding headers; the same email produces the same salted rate-limit hash."

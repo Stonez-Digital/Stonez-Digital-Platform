@@ -27,18 +27,19 @@ The public Supabase URL and publishable key have production fallbacks so the dep
 - Supabase Row Level Security remains the authoritative control for reading or changing `contact_submissions`; the browser role check is an additional guard, not a replacement for RLS.
 - The `submit-contact` Edge Function must validate and normalize every field server-side, reject bot submissions, and apply abuse or rate limits independently of the public form.
 - Cloudflare Pages serves equivalent security headers from `public/_headers`; verify response headers and browser behaviour after each deployment.
+- Contact submissions require server-verified Cloudflare Turnstile. The function does not trust caller-supplied IP headers for rate limiting; instead, it applies the existing atomic rate-limit RPC to a salted hash of the normalized email, capped at five requests per hour. Turnstile is mandatory because email-based limits alone can be bypassed with multiple addresses. The server validates Turnstile's success and hostname and fails closed if verification is unavailable.
 
 The version-controlled Supabase backend lives in `supabase/`:
 
 - `migrations/` creates the administrator roles, enquiry storage, RLS policies, grants, and atomic rate-limit function.
-- `functions/submit-contact/` validates submissions, silently handles the honeypot, enforces an origin allowlist, applies a five-request-per-hour hashed IP limit, and writes with the server-only service role.
+- `functions/submit-contact/` validates submissions, silently handles the honeypot, enforces an origin allowlist, verifies Turnstile server-side, applies a five-request-per-hour hashed-email limit, and writes with the server-only service role.
 
-Never expose `SUPABASE_SERVICE_ROLE_KEY` or `RATE_LIMIT_SALT` to Vite. Supabase provides the service-role key to deployed Edge Functions; set the additional salt with a value of at least 32 random characters:
+Never expose `SUPABASE_SERVICE_ROLE_KEY`, `RATE_LIMIT_SALT`, or `TURNSTILE_SECRET_KEY` to Vite. Create a Cloudflare Turnstile widget that allows the production site hostnames and any preview hostnames used for testing. Set the public `VITE_TURNSTILE_SITE_KEY` in the Cloudflare Pages build environment, and set `TURNSTILE_SECRET_KEY` as a Supabase Edge Function secret. The form deliberately remains disabled when the public site key is absent. Supabase provides the service-role key to deployed Edge Functions; set the rate-limit salt with a value of at least 32 random characters:
 
 ```bash
 npx supabase login
 npx supabase link --project-ref esueoyfmbaentkmlgnxx
-npx supabase secrets set RATE_LIMIT_SALT="$(openssl rand -hex 32)"
+npx supabase secrets set RATE_LIMIT_SALT="$(openssl rand -hex 32)" TURNSTILE_SECRET_KEY="YOUR_TURNSTILE_SECRET_KEY"
 npx supabase functions deploy submit-contact
 ```
 
@@ -65,7 +66,9 @@ Do not expose administrator credentials in source, test fixtures, or hosting var
 
 The site is a client-side React SPA. Because there is no top-level `404.html`, Cloudflare Pages already serves the root app for non-asset routes such as `/admin` and `/reset-password`. Do not add a catch-all `/* /index.html 200` redirect: Cloudflare reports that rule as an infinite loop and ignores it.
 
-The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Preview build watch paths are configured to include root and nested repository paths. The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, production-build checks, and the Deno contact-IP regression tests. `vercel.json` is retained as an unused legacy configuration file.
+The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic and preview builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, this README, and root and nested repository paths.
+
+The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, production-build checks, the shared client-address unit tests, and an isolated contact-handler integration test using mocked Turnstile verification and an in-memory Supabase REST API. `vercel.json` is retained as an unused legacy configuration file.
 
 ## Project structure
 

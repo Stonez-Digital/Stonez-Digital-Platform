@@ -38,11 +38,23 @@ type ContactPayload = {
   contactMethod: string | null
   description: string
   website: string
+  turnstileToken: string
+}
+
+function isAllowedOrigin(origin: string | null) {
+  if (!origin) return false
+  if (allowedOrigins.has(origin)) return true
+  try {
+    const parsed = new URL(origin)
+    return parsed.origin === origin && parsed.protocol === 'https:' && parsed.hostname.endsWith('.stonez-digital-platform.pages.dev')
+  } catch {
+    return false
+  }
 }
 
 function corsHeaders(origin: string | null) {
-  return origin && allowedOrigins.has(origin)
-    ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
+  return isAllowedOrigin(origin)
+    ? { 'Access-Control-Allow-Origin': origin ?? '', Vary: 'Origin' }
     : {}
 }
 
@@ -73,6 +85,7 @@ function parsePayload(value: unknown): ContactPayload | null {
   const contactMethod = text(input.contactMethod, 40)
   const description = text(input.description, 2000, true)
   const website = text(input.website, 200)
+  const turnstileToken = text(input.turnstileToken, 2048)
 
   if (!fullName || !email || !projectType || !description) return null
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || description.length < 20) return null
@@ -89,6 +102,7 @@ function parsePayload(value: unknown): ContactPayload | null {
     contactMethod: contactMethod || null,
     description,
     website: website || '',
+    turnstileToken: turnstileToken || '',
   }
 }
 
@@ -102,7 +116,7 @@ Deno.serve(async (request) => {
   const origin = request.headers.get('origin')
 
   if (request.method === 'OPTIONS') {
-    if (!origin || !allowedOrigins.has(origin)) return new Response(null, { status: 403 })
+    if (!isAllowedOrigin(origin)) return new Response(null, { status: 403 })
     return new Response(null, {
       status: 204,
       headers: {
@@ -115,7 +129,7 @@ Deno.serve(async (request) => {
   }
 
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, origin)
-  if (origin && !allowedOrigins.has(origin)) return json(403, { error: 'Origin not allowed' }, origin)
+  if (origin && !isAllowedOrigin(origin)) return json(403, { error: 'Origin not allowed' }, origin)
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
     return json(415, { error: 'Content-Type must be application/json' }, origin)
   }
@@ -138,19 +152,41 @@ Deno.serve(async (request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const rateLimitSalt = Deno.env.get('RATE_LIMIT_SALT')
-  if (!supabaseUrl || !serviceRoleKey || !rateLimitSalt || rateLimitSalt.length < 32) {
+  const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
+  if (!supabaseUrl || !serviceRoleKey || !rateLimitSalt || rateLimitSalt.length < 32 || !turnstileSecret) {
     console.error('submit-contact is missing required server configuration')
     return json(500, { error: 'Service unavailable' }, origin)
   }
+  if (!payload.turnstileToken) return json(400, { error: 'Please complete the bot verification.' }, origin)
 
-  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  const clientAddress = request.headers.get('cf-connecting-ip') ?? request.headers.get('x-real-ip') ?? forwardedFor
-  if (!clientAddress) return json(400, { error: 'Unable to identify request' }, origin)
+  // Turnstile is the required anti-automation control. We intentionally do not
+  // require an IP header here: Supabase gateway trust of caller-supplied IP
+  // headers has not been established, so those headers are not a security input.
+  let verification: { success?: boolean; hostname?: string } | null = null
+  try {
+    const body = new URLSearchParams({ secret: turnstileSecret, response: payload.turnstileToken })
+    const verifyResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    })
+    if (verifyResponse.ok) verification = await verifyResponse.json()
+  } catch {
+    // Fail closed if the verification service cannot be reached.
+  }
+  const hostname = verification?.hostname ?? ''
+  const allowedHostname = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonez-digital-platform.pages.dev', 'stonez-digital-platform.vercel.app']).has(hostname) ||
+    hostname.endsWith('.stonez-digital-platform.pages.dev')
+  if (!verification?.success || !allowedHostname) {
+    return json(403, { error: 'Bot verification failed. Please try again.' }, origin)
+  }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const keyHash = await hash(`${rateLimitSalt}:${clientAddress}`)
+  // Rate-limit by a salted hash of the normalized email. Turnstile is required
+  // to prevent this per-email limit from being the only anti-abuse barrier.
+  const keyHash = await hash(`${rateLimitSalt}:email:${payload.email}`)
   const { data: allowed, error: rateLimitError } = await supabase.rpc('check_contact_rate_limit', {
     p_key_hash: keyHash,
     p_window_seconds: 3600,
