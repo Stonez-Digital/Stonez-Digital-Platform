@@ -68,7 +68,7 @@ The site is a client-side React SPA. Because there is no top-level `404.html`, C
 
 The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic and preview builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, this README, and root and nested repository paths.
 
-The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, production-build checks, and Deno tests for trusted client-IP resolution. `vercel.json` is retained as an unused legacy configuration file.
+The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, production-build checks, the shared client-address unit tests, and an isolated contact-handler integration test using mocked Turnstile verification and an in-memory Supabase REST API. `vercel.json` is retained as an unused legacy configuration file.
 
 ## Project structure
 
