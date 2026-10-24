@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, Mail, MapPin, MessageCircle, Send } from 'lucide-react'
 import { site, supabaseAnonKey, supabaseUrl, turnstileSiteKey, whatsappUrl } from '../config'
 
-type TurnstileApi = { render: (container: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void; 'error-callback': () => void }) => string; remove: (widgetId: string) => void }
+type TurnstileApi = { render: (container: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void; 'error-callback': () => void }) => string; remove: (widgetId: string) => void; reset: (widgetId: string) => void }
 
 declare global { interface Window { turnstile?: TurnstileApi } }
 
@@ -20,6 +20,7 @@ export function ContactForm() {
   const [message, setMessage] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
   const turnstileContainer = useRef<HTMLDivElement>(null)
+  const turnstileWidgetId = useRef<string | null>(null)
 
   useEffect(() => {
     if (!turnstileSiteKey || !turnstileContainer.current) return
