@@ -65,7 +65,7 @@ export default function ActivityPanel() {
       <button className="icon-button" onClick={() => void load()} aria-label="Refresh activity"><RefreshCw /></button>
     </div>
     <div className="admin-filters">
-      <label><Search /><input placeholder="Search user ID, event, or record" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+      <label><Search /><input placeholder="Search email, user ID, event, or record" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
       <select value={kind} onChange={(event) => setKind(event.target.value)} aria-label="Filter activity type">
         <option value="all">All activity</option>
         <option value="login.success">Successful sign-ins</option>
