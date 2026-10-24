@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, Mail, MapPin, MessageCircle, Send } from 'lucide-react'
-import { site, supabaseAnonKey, supabaseUrl, whatsappUrl } from '../config'
+import { site, supabaseAnonKey, supabaseUrl, turnstileSiteKey, whatsappUrl } from '../config'
 
-type FormData = {
+type TurnstileApi = { render: (container: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void; 'error-callback': () => void }) => string; remove: (widgetId: string) => void }\n\ndeclare global { interface Window { turnstile?: TurnstileApi } }\n\ntype FormData = {
   fullName: string; email: string; phone: string; organization: string; projectType: string
   budget: string; timeline: string; contactMethod: string; description: string; website: string
 }
@@ -13,9 +13,9 @@ const projectTypes = ['Custom Software', 'Artificial Intelligence', 'Cybersecuri
 export function ContactForm() {
   const [form, setForm] = useState(initialForm)
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState('')\n  const [turnstileToken, setTurnstileToken] = useState('')\n  const turnstileContainer = useRef<HTMLDivElement>(null)
 
-  function update<K extends keyof FormData>(key: K, value: FormData[K]) {
+  useEffect(() => {\n    if (!turnstileSiteKey || !turnstileContainer.current) return\n    let widgetId: string | undefined\n    const renderWidget = () => {\n      if (!turnstileContainer.current || !window.turnstile || widgetId) return\n      widgetId = window.turnstile.render(turnstileContainer.current, {\n        sitekey: turnstileSiteKey,\n        callback: (token) => setTurnstileToken(token),\n        'expired-callback': () => setTurnstileToken(''),\n        'error-callback': () => setTurnstileToken(''),\n      })\n    }\n    if (window.turnstile) renderWidget()\n    else {\n      let script = document.querySelector<HTMLScriptElement>('script[data-turnstile-script]')\n      if (!script) {\n        script = document.createElement('script')\n        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'\n        script.async = true\n        script.defer = true\n        script.dataset.turnstileScript = 'true'\n        document.head.appendChild(script)\n      }\n      script.addEventListener('load', renderWidget)\n      return () => { script?.removeEventListener('load', renderWidget); if (widgetId) window.turnstile?.remove(widgetId) }\n    }\n    return () => { if (widgetId) window.turnstile?.remove(widgetId) }\n  }, [])\n\n  function update<K extends keyof FormData>(key: K, value: FormData[K]) {
     setForm((current) => ({ ...current, [key]: value }))
   }
 
@@ -29,12 +29,12 @@ export function ContactForm() {
     setStatus('submitting')
     try {
       const response = await fetch(`${supabaseUrl}/functions/v1/submit-contact`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey }, body: JSON.stringify(form),
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey }, body: JSON.stringify({ ...form, turnstileToken }),
       })
       const result = await response.json().catch(() => null) as { success?: boolean } | null
       if (!response.ok || result?.success !== true) throw new Error(`Request failed with ${response.status}`)
       setStatus('success')
-      setForm(initialForm)
+      setForm(initialForm)\n      setTurnstileToken('')
     } catch (error) {
       console.error('Contact submission failed', error)
       setStatus('error')
@@ -64,9 +64,9 @@ export function ContactForm() {
           <Field label="Project Description *" wide><textarea required value={form.description} onChange={(event) => update('description', event.target.value)} minLength={20} maxLength={2000} rows={5} /></Field>
           <label className="honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={(event) => update('website', event.target.value)} /></label>
         </div>
-        {status === 'error' ? <p className="form-message error" role="alert">{message}</p> : null}
+        <div className="wide turnstile-container" ref={turnstileContainer} aria-label="Bot verification" />\n        {!turnstileSiteKey ? <p className="form-message error" role="status">Contact form verification is not configured. Use the email or WhatsApp options while setup is completed.</p> : null}\n        {status === 'error' ? <p className="form-message error" role="alert">{message}</p> : null}
         {status === 'success' ? <p className="form-message success" role="status"><CheckCircle2 />Thank you. Your project request has been received.</p> : null}
-        <button className="button" disabled={status === 'submitting'}>{status === 'submitting' ? 'Sending…' : 'Send Project Request'}<Send /></button>
+        <button className="button" disabled={status === 'submitting' || !turnstileSiteKey || !turnstileToken}>{status === 'submitting' ? 'Sending…' : 'Send Project Request'}<Send /></button>
       </form>
     </div>
   )
