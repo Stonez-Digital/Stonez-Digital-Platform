@@ -7,6 +7,7 @@ const supabase = createClient(supabaseUrl, supabaseAnonKey)
 type AuditEvent = {
   id: string
   actor_user_id: string | null
+  actor_email: string | null
   event_type: string
   source: string
   target_type: string | null
@@ -38,7 +39,7 @@ export default function ActivityPanel() {
     setError('')
     let request = supabase
       .from('audit_logs')
-      .select('id,actor_user_id,event_type,source,target_type,target_id,details,created_at')
+      .select('id,actor_user_id,actor_email,event_type,source,target_type,target_id,details,created_at')
       .order('created_at', { ascending: false })
       .limit(200)
     if (kind !== 'all') request = request.eq('event_type', kind)
@@ -49,7 +50,7 @@ export default function ActivityPanel() {
       const safeQuery = query.trim().toLowerCase()
       const rows = (data ?? []) as AuditEvent[]
       setEvents(safeQuery ? rows.filter((event) =>
-        [event.actor_user_id, event.event_type, event.target_id, JSON.stringify(event.details)]
+        [event.actor_email, event.actor_user_id, event.event_type, event.target_id, JSON.stringify(event.details)]
           .some((value) => String(value ?? '').toLowerCase().includes(safeQuery)),
       ) : rows)
     }
@@ -81,7 +82,7 @@ export default function ActivityPanel() {
     {loading ? <div className="card empty">Loading activity…</div> : events.length === 0 ? <div className="card empty">No matching activity records.</div> : <div className="activity-list">
       {events.map((event) => <article className="card activity-item" key={event.id}>
         <div className="activity-item-top"><strong>{eventLabels[event.event_type] ?? event.event_type}</strong><time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time></div>
-        <p>{event.actor_user_id ? <>User ID: <code>{event.actor_user_id}</code></> : 'System / public visitor'}</p>
+        <p>{event.actor_email ? <><span>{event.actor_email}</span>{event.actor_user_id ? <> · User ID: <code>{event.actor_user_id}</code></> : null}</> : event.actor_user_id ? <>User ID: <code>{event.actor_user_id}</code></> : 'System / public visitor'}</p>
         {event.target_id ? <small>Record: {event.target_type ?? 'item'} · {event.target_id}</small> : null}
         {Object.keys(event.details ?? {}).length > 0 ? <small className="activity-details">{Object.entries(event.details).map(([key, value]) => `${key}: ${String(value)}`).join(' · ')}</small> : null}
         <span className={`activity-source ${event.source}`}>{event.source === 'database' ? 'Database verified' : 'Client reported'}</span>
