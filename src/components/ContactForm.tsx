@@ -101,8 +101,8 @@ export function ContactForm() {
           <Field label="Preferred Contact"><select value={form.contactMethod} onChange={(event) => update('contactMethod', event.target.value)}><option>Email</option><option>Phone</option><option>WhatsApp</option></select></Field>
           <Field label="Project Description *" wide><textarea required value={form.description} onChange={(event) => update('description', event.target.value)} minLength={20} maxLength={2000} rows={5} /></Field>
           <label className="honeypot" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={form.website} onChange={(event) => update('website', event.target.value)} /></label>
+          <div className="wide turnstile-container" ref={turnstileContainer} aria-label="Bot verification" />
         </div>
-        <div className="wide turnstile-container" ref={turnstileContainer} aria-label="Bot verification" />
         {!turnstileSiteKey ? <p className="form-message error" role="status">Contact form verification is not configured. Use the email or WhatsApp options while setup is completed.</p> : null}
         {status === 'error' ? <p className="form-message error" role="alert">{message}</p> : null}
         {status === 'success' ? <p className="form-message success" role="status"><CheckCircle2 />Thank you. Your project request has been received.</p> : null}
