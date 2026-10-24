@@ -2,6 +2,7 @@
 create table if not exists public.audit_logs (
   id uuid primary key default extensions.gen_random_uuid(),
   actor_user_id uuid references auth.users(id) on delete set null,
+  actor_email text,
   event_type text not null,
   source text not null default 'client' check (source in ('client', 'database')),
   target_type text,
@@ -49,6 +50,7 @@ to authenticated
 with check (
   source = 'client'
   and actor_user_id = (select auth.uid())
+  and actor_email is not distinct from ((select auth.jwt()) ->> 'email')
   and event_type in (
     'login.success',
     'logout',
@@ -68,12 +70,14 @@ set search_path = ''
 as $$
 declare
   v_actor uuid := auth.uid();
+  v_actor_email text;
 begin
+  select u.email into v_actor_email from auth.users as u where u.id = v_actor;
   if tg_op = 'INSERT' then
     insert into public.audit_logs (
-      actor_user_id, event_type, source, target_type, target_id, details
+      actor_user_id, actor_email, event_type, source, target_type, target_id, details
     ) values (
-      v_actor, 'contact.submitted', 'database', 'contact_submission',
+      v_actor, v_actor_email, 'contact.submitted', 'database', 'contact_submission',
       new.id::text, jsonb_build_object('status', new.status)
     );
     return new;
@@ -81,18 +85,18 @@ begin
 
   if old.status is distinct from new.status then
     insert into public.audit_logs (
-      actor_user_id, event_type, source, target_type, target_id, details
+      actor_user_id, actor_email, event_type, source, target_type, target_id, details
     ) values (
-      v_actor, 'contact.status_changed', 'database', 'contact_submission',
+      v_actor, v_actor_email, 'contact.status_changed', 'database', 'contact_submission',
       new.id::text, jsonb_build_object('from', old.status, 'to', new.status)
     );
   end if;
 
   if old.internal_notes is distinct from new.internal_notes then
     insert into public.audit_logs (
-      actor_user_id, event_type, source, target_type, target_id, details
+      actor_user_id, actor_email, event_type, source, target_type, target_id, details
     ) values (
-      v_actor, 'contact.note_changed', 'database', 'contact_submission',
+      v_actor, v_actor_email, 'contact.note_changed', 'database', 'contact_submission',
       new.id::text, jsonb_build_object('changed', true)
     );
   end if;
