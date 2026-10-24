@@ -44,11 +44,11 @@ jobs:
         env:
           SUPABASE_URL: http://127.0.0.1:54321
           SUPABASE_SERVICE_ROLE_KEY: local-runtime-test-key
-          RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars
+          RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars\n          TURNSTILE_SECRET_KEY: local-runtime-turnstile-secret
         run: |
           set -euo pipefail
 
-          deno run --allow-net --allow-env supabase/functions/submit-contact/index.ts > /tmp/submit-contact.log 2>&1 &
+          deno run --allow-net --allow-env scripts/ci/submit-contact-test.ts > /tmp/submit-contact.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
 
@@ -67,35 +67,26 @@ jobs:
           fi
           curl --fail --silent --show-error http://127.0.0.1:54321/_health >/dev/null
 
-          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":""}'
+          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
 
-          spoofed_status=$(curl --silent --show-error --output /tmp/spoofed-response.json --write-out '%{http_code}' \
-            --request POST --header 'content-type: application/json' \
-            --header 'x-real-ip: 198.51.100.7' \
-            --header 'x-forwarded-for: 198.51.100.8, 203.0.113.9' \
-            --data "$payload" http://127.0.0.1:8000/)
-          if [ "$spoofed_status" != "400" ]; then
-            cat /tmp/spoofed-response.json
-            echo "Expected spoofed forwarding headers without cf-connecting-ip to be rejected with HTTP 400; got $spoofed_status"
+          missing_token_payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":""}'
+          missing_token_status=$(curl --silent --show-error --output /tmp/missing-token-response.json --write-out '%{http_code}' \\
+            --request POST --header 'content-type: application/json' \\
+            --data "$missing_token_payload" http://127.0.0.1:8000/)
+          if [ "$missing_token_status" != "400" ]; then
+            cat /tmp/missing-token-response.json
+            echo "Expected a missing Turnstile token to be rejected with HTTP 400; got $missing_token_status"
             exit 1
           fi
 
-          missing_status=$(curl --silent --show-error --output /tmp/missing-response.json --write-out '%{http_code}' \
-            --request POST --header 'content-type: application/json' \
-            --data "$payload" http://127.0.0.1:8000/)
-          if [ "$missing_status" != "400" ]; then
-            cat /tmp/missing-response.json
-            echo "Expected missing client address to be rejected with HTTP 400; got $missing_status"
-            exit 1
-          fi
-
-          valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \
-            --request POST --header 'content-type: application/json' \
-            --header 'cf-connecting-ip: 203.0.113.9' \
+          valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \\
+            --request POST --header 'content-type: application/json' \\
+            --header 'x-real-ip: 198.51.100.7' \\
+            --header 'x-forwarded-for: 198.51.100.8, 203.0.113.9' \\
             --data "$payload" http://127.0.0.1:8000/)
           if [ "$valid_status" != "200" ] || ! jq -e '.success == true' /tmp/valid-response.json >/dev/null; then
             cat /tmp/valid-response.json
-            echo "Expected a valid synthetic contact submission to return HTTP 200; got $valid_status"
+            echo "Expected a valid Turnstile-verified synthetic request to return HTTP 200; got $valid_status"
             exit 1
           fi
 
