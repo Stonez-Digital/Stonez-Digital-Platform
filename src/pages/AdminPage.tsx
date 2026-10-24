@@ -37,7 +37,7 @@ export default function AdminPage({ navigate }: { navigate: (path: string) => vo
       void verifyAccess(nextSession)
       if (event === 'SIGNED_IN' && nextSession) {
         window.setTimeout(() => {
-          void recordActivity(supabase, nextSession.user.id, 'login.success', { area: 'admin' })
+          void recordActivity(supabase, nextSession.user.id, 'login.success', { area: 'admin' }, nextSession.user.email ?? null)
         }, 0)
       }
     })
@@ -88,7 +88,7 @@ function Dashboard({ navigate, role }: { navigate: (path: string) => void; role:
 
   async function signOut() {
     const { data } = await supabase.auth.getSession()
-    if (data.session) await recordActivity(supabase, data.session.user.id, 'logout', { area: 'admin' })
+    if (data.session) await recordActivity(supabase, data.session.user.id, 'logout', { area: 'admin' }, data.session.user.email ?? null)
     await supabase.auth.signOut()
   }
 
