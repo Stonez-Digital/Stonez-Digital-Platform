@@ -9,7 +9,7 @@ export const site = {
 } as const
 
 export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://esueoyfmbaentkmlgnxx.supabase.co'
-export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_qZuesnGhFvMM3SIs66OSyg_X-_A2Sj2'
+export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_qZuesnGhFvMM3SIs66OSyg_X-_A2Sj2'\nexport const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || ''
 
 export function whatsappUrl(message = 'Hello Stonez Digital, I would like to discuss a project.') {
   return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`
