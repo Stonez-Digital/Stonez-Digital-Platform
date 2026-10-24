@@ -35,7 +35,7 @@ export default function PasswordRecoveryPage({ navigate }: { navigate: (path: st
     else {
       const { data: sessionData } = await supabase.auth.getSession()
       if (sessionData.session) {
-        await recordActivity(supabase, sessionData.session.user.id, 'password.recovery_requested', { flow: 'email' })
+        await recordActivity(supabase, sessionData.session.user.id, 'password.recovery_requested', { flow: 'email' }, sessionData.session.user.email ?? null)
       }
       setMessage('If this address has an account, a password recovery link has been sent. Check your inbox and spam folder.')
     }
@@ -53,7 +53,7 @@ export default function PasswordRecoveryPage({ navigate }: { navigate: (path: st
     else {
       const { data: sessionData } = await supabase.auth.getSession()
       if (sessionData.session) {
-        await recordActivity(supabase, sessionData.session.user.id, 'password.updated', { flow: 'recovery' })
+        await recordActivity(supabase, sessionData.session.user.id, 'password.updated', { flow: 'recovery' }, sessionData.session.user.email ?? null)
       }
       setMessage('Your password has been updated. You can now continue to the admin dashboard.')
       setPassword(''); setConfirmPassword('')
