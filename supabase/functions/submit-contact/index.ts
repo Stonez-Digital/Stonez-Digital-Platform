@@ -1,5 +1,4 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
-import { getTrustedClientAddress } from '../_shared/client-address.ts'
 
 const allowedOrigins = new Set([
   'https://stonezdigital.com',
@@ -39,6 +38,7 @@ type ContactPayload = {
   contactMethod: string | null
   description: string
   website: string
+  turnstileToken: string
 }
 
 function corsHeaders(origin: string | null) {
@@ -74,6 +74,7 @@ function parsePayload(value: unknown): ContactPayload | null {
   const contactMethod = text(input.contactMethod, 40)
   const description = text(input.description, 2000, true)
   const website = text(input.website, 200)
+  const turnstileToken = text(input.turnstileToken, 2048)
 
   if (!fullName || !email || !projectType || !description) return null
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || description.length < 20) return null
@@ -90,6 +91,7 @@ function parsePayload(value: unknown): ContactPayload | null {
     contactMethod: contactMethod || null,
     description,
     website: website || '',
+    turnstileToken: turnstileToken || '',
   }
 }
 
@@ -139,20 +141,39 @@ Deno.serve(async (request) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const rateLimitSalt = Deno.env.get('RATE_LIMIT_SALT')
-  if (!supabaseUrl || !serviceRoleKey || !rateLimitSalt || rateLimitSalt.length < 32) {
+  const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
+  if (!supabaseUrl || !serviceRoleKey || !rateLimitSalt || rateLimitSalt.length < 32 || !turnstileSecret) {
     console.error('submit-contact is missing required server configuration')
     return json(500, { error: 'Service unavailable' }, origin)
   }
+  if (!payload.turnstileToken) return json(400, { error: 'Please complete the bot verification.' }, origin)
 
-  // Supabase/Cloudflare must supply this edge-populated header. Do not fall back
-  // to x-real-ip or x-forwarded-for because callers may spoof those values.
-  const clientAddress = getTrustedClientAddress(request.headers)
-  if (!clientAddress) return json(400, { error: 'Unable to identify request' }, origin)
+  // Turnstile is the required anti-automation control. We intentionally do not
+  // require an IP header here: Supabase gateway trust of caller-supplied IP
+  // headers has not been established, so those headers are not a security input.
+  let verification: { success?: boolean; hostname?: string } | null = null
+  try {
+    const body = new URLSearchParams({ secret: turnstileSecret, response: payload.turnstileToken })
+    const verifyResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    })
+    if (verifyResponse.ok) verification = await verifyResponse.json()
+  } catch {
+    // Fail closed if the verification service cannot be reached.
+  }
+  const allowedHostnames = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonez-digital-platform.pages.dev', 'stonez-digital-platform.vercel.app'])
+  if (!verification?.success || !verification.hostname || !allowedHostnames.has(verification.hostname)) {
+    return json(403, { error: 'Bot verification failed. Please try again.' }, origin)
+  }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const keyHash = await hash(`${rateLimitSalt}:${clientAddress}`)
+  // Rate-limit by a salted hash of the normalized email. Turnstile is required
+  // to prevent this per-email limit from being the only anti-abuse barrier.
+  const keyHash = await hash(`${rateLimitSalt}:email:${payload.email}`)
   const { data: allowed, error: rateLimitError } = await supabase.rpc('check_contact_rate_limit', {
     p_key_hash: keyHash,
     p_window_seconds: 3600,
