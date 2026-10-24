@@ -12,7 +12,7 @@ export function useRoute() {
     let active = true
     void supabase.auth.getSession().then(({ data }) => {
       if (active && data.session) {
-        void recordActivity(supabase, data.session.user.id, 'page.view', { path })
+        void recordActivity(supabase, data.session.user.id, 'page.view', { path }, data.session.user.email ?? null)
       }
     })
     return () => { active = false }
