@@ -1,0 +1,37 @@
+name: Contact IP Unit Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/functions/_shared/client-address.ts'
+      - 'supabase/functions/_shared/client-address_test.ts'
+      - '.github/workflows/contact-ip-unit-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/_shared/client-address.ts'
+      - 'supabase/functions/_shared/client-address_test.ts'
+      - '.github/workflows/contact-ip-unit-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contact-ip-unit-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test isolated client IP resolver
+        run: deno test --no-lock supabase/functions/_shared/client-address_test.ts
