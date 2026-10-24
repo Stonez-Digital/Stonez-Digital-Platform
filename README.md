@@ -63,7 +63,9 @@ Do not expose administrator credentials in source, test fixtures, or hosting var
 - **Root directory:** repository root.
 - **Public Supabase configuration:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. These are browser-visible public configuration values; never put service-role credentials in Vite variables.
 
-The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, and this README. The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, and production-build checks. `vercel.json` is retained as an unused legacy configuration file.
+The site is a client-side React SPA. Because there is no top-level `404.html`, Cloudflare Pages already serves the root app for non-asset routes such as `/admin` and `/reset-password`. Do not add a catch-all `/* /index.html 200` redirect: Cloudflare reports that rule as an infinite loop and ignores it.
+
+The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Preview build watch paths are configured to include root and nested repository paths. The `.github/workflows/quality-check.yml` workflow runs TypeScript, ESLint, production-build checks, and the Deno contact-IP regression tests. `vercel.json` is retained as an unused legacy configuration file.
 
 ## Project structure
 
