@@ -79,6 +79,15 @@ jobs:
             exit 1
           fi
 
+          valid_no_ip_status=$(curl --silent --show-error --output /tmp/no-ip-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --data "$payload" http://127.0.0.1:8000/)
+          if [ "$valid_no_ip_status" != "200" ] || ! jq -e '.success == true' /tmp/no-ip-response.json >/dev/null; then
+            cat /tmp/no-ip-response.json
+            echo "Expected a valid Turnstile-verified request without IP headers to return HTTP 200; got $valid_no_ip_status"
+            exit 1
+          fi
+
           valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
             --header 'x-real-ip: 198.51.100.7' \
@@ -91,11 +100,11 @@ jobs:
           fi
 
           stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
-          if ! jq -e '.rateLimitCalls == 1 and .submissionInserts == 1' <<<"$stats" >/dev/null; then
+          if ! jq -e '.rateLimitCalls == 2 and .submissionInserts == 2 and (.rateLimitKeyHashes | length) == 2 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1]' <<<"$stats" >/dev/null; then
             echo "Unexpected mock database call counts after rejected and accepted requests:"
             jq . <<<"$stats"
             exit 1
           fi
 
           echo "PASS: missing Turnstile tokens are rejected before database access."
-          echo "PASS: a valid Turnstile-verified synthetic request succeeds even when caller-controlled forwarding headers are present; only the in-memory mock was used."
+          echo "PASS: valid Turnstile-verified requests succeed both with no IP headers and with spoofed forwarding headers; the same email produces the same salted rate-limit hash."
