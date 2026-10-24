@@ -41,9 +41,20 @@ type ContactPayload = {
   turnstileToken: string
 }
 
+function isAllowedOrigin(origin: string | null) {
+  if (!origin) return false
+  if (allowedOrigins.has(origin)) return true
+  try {
+    const parsed = new URL(origin)
+    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.stonez-digital-platform.pages.dev')
+  } catch {
+    return false
+  }
+}
+
 function corsHeaders(origin: string | null) {
-  return origin && allowedOrigins.has(origin)
-    ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
+  return isAllowedOrigin(origin)
+    ? { 'Access-Control-Allow-Origin': origin!, Vary: 'Origin' }
     : {}
 }
 
@@ -105,7 +116,7 @@ Deno.serve(async (request) => {
   const origin = request.headers.get('origin')
 
   if (request.method === 'OPTIONS') {
-    if (!origin || !allowedOrigins.has(origin)) return new Response(null, { status: 403 })
+    if (!isAllowedOrigin(origin)) return new Response(null, { status: 403 })
     return new Response(null, {
       status: 204,
       headers: {
@@ -118,7 +129,7 @@ Deno.serve(async (request) => {
   }
 
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, origin)
-  if (origin && !allowedOrigins.has(origin)) return json(403, { error: 'Origin not allowed' }, origin)
+  if (origin && !isAllowedOrigin(origin)) return json(403, { error: 'Origin not allowed' }, origin)
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
     return json(415, { error: 'Content-Type must be application/json' }, origin)
   }
@@ -163,8 +174,10 @@ Deno.serve(async (request) => {
   } catch {
     // Fail closed if the verification service cannot be reached.
   }
-  const allowedHostnames = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonez-digital-platform.pages.dev', 'stonez-digital-platform.vercel.app'])
-  if (!verification?.success || !verification.hostname || !allowedHostnames.has(verification.hostname)) {
+  const hostname = verification?.hostname ?? ''
+  const allowedHostname = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonez-digital-platform.pages.dev', 'stonez-digital-platform.vercel.app']).has(hostname) ||
+    hostname.endsWith('.stonez-digital-platform.pages.dev')
+  if (!verification?.success || !allowedHostname) {
     return json(403, { error: 'Bot verification failed. Please try again.' }, origin)
   }
 
