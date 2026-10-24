@@ -4,7 +4,7 @@ const originalFetch = globalThis.fetch.bind(globalThis)
 globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
-    const body = new URLSearchParams(typeof init?.body === 'string' ? init.body : '')
+    const body = init?.body instanceof URLSearchParams ? init.body : new URLSearchParams(typeof init?.body === 'string' ? init.body : '')
     const valid = body.get('secret') === 'local-runtime-turnstile-secret' &&
       body.get('response') === 'synthetic-valid-turnstile-token'
     return new Response(JSON.stringify({
