@@ -79,6 +79,16 @@ jobs:
             exit 1
           fi
 
+          invalid_token_payload="${payload/synthetic-valid-turnstile-token/synthetic-invalid-turnstile-token}"
+          invalid_token_status=$(curl --silent --show-error --output /tmp/invalid-token-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --data "$invalid_token_payload" http://127.0.0.1:8000/)
+          if [ "$invalid_token_status" != "403" ]; then
+            cat /tmp/invalid-token-response.json
+            echo "Expected an invalid Turnstile token to be rejected with HTTP 403; got $invalid_token_status"
+            exit 1
+          fi
+
           valid_no_ip_status=$(curl --silent --show-error --output /tmp/no-ip-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
             --data "$payload" http://127.0.0.1:8000/)
@@ -106,5 +116,5 @@ jobs:
             exit 1
           fi
 
-          echo "PASS: missing Turnstile tokens are rejected before database access."
+          echo "PASS: missing and invalid Turnstile tokens are rejected before database access."
           echo "PASS: valid Turnstile-verified requests succeed both with no IP headers and with spoofed forwarding headers; the same email produces the same salted rate-limit hash."
