@@ -304,3 +304,186 @@ main, .site-footer { min-width: 0; }
     line-height: 1.1;
   }
 }
+
+ 
+/* Center-stage hero: the original rotating logo leads, with headline lines
+   revealing behind it one by one, like a clean presentation intro. */
+.hero-showcase { min-height: 100svh; }
+.hero-inner-centered {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100svh - 72px);
+  padding-top: 112px;
+  padding-bottom: 68px;
+}
+.hero-copy-centered {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 1050px;
+  margin-inline: auto;
+  text-align: center;
+}
+.hero-copy-centered > .eyebrow {
+  justify-content: center;
+  position: relative;
+  z-index: 3;
+}
+.hero-copy-centered h1 {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  width: 100%;
+  max-width: none;
+  margin: 24px auto 0;
+  font-size: clamp(3.1rem, 7.7vw, 6.6rem);
+  line-height: .99;
+  letter-spacing: -.055em;
+  text-align: center;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.hero-copy-centered .hero-line {
+  display: block;
+  opacity: 0;
+  transform: translateY(24px) scale(.985);
+  filter: blur(7px);
+  animation: hero-line-pop .8s cubic-bezier(.2,.75,.25,1) forwards;
+}
+.hero-copy-centered .hero-line:nth-child(1) { animation-delay: .15s; }
+.hero-copy-centered .hero-line:nth-child(2) { animation-delay: .55s; }
+.hero-copy-centered .hero-line:nth-child(3) { animation-delay: .95s; }
+.hero-copy-centered .hero-line:nth-child(4) { animation-delay: 1.35s; }
+@keyframes hero-line-pop {
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.hero-copy-centered .hero-line em {
+  background: linear-gradient(95deg, #ff5862 8%, #ff9a76 48%, #52a4e7 100%);
+  color: transparent;
+  background-clip: text;
+}
+.orbit-hero {
+  position: absolute;
+  z-index: 2;
+  top: 34%;
+  left: 50%;
+  width: min(76vw, 450px);
+  max-width: none;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.orbit-hero .orbit-ring { border-color: rgba(249,85,95,.3); }
+.orbit-hero .orbit-ring.two { border-color: rgba(82,164,231,.35); }
+.orbit-hero .orbit-core {
+  inset: 27%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(5,11,20,.97) 25%, rgba(5,11,20,.82) 72%, rgba(5,11,20,.48));
+  border-color: rgba(255,255,255,.2);
+  box-shadow: 0 0 55px rgba(220,31,42,.22), 0 0 110px rgba(43,120,184,.15);
+}
+.orbit-hero .orbit-logo-spin {
+  width: clamp(86px, 19vw, 142px);
+  height: clamp(86px, 19vw, 142px);
+  margin: 0;
+  filter: drop-shadow(0 0 18px rgba(255,255,255,.12));
+}
+.orbit-hero .orbit-core span {
+  margin-top: 7px;
+  font-size: clamp(.48rem, 1vw, .62rem);
+  letter-spacing: .16em;
+}
+.orbit-hero .orbit-node {
+  width: 48px;
+  height: 48px;
+  padding: 13px;
+}
+.hero-copy-centered > p {
+  position: relative;
+  z-index: 3;
+  max-width: 610px;
+  margin: 32px auto 0;
+  font-size: clamp(1rem, 1.6vw, 1.13rem);
+  line-height: 1.75;
+}
+.hero-copy-centered .hero-actions {
+  position: relative;
+  z-index: 3;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.hero-copy-centered .capability-line {
+  position: relative;
+  z-index: 3;
+  margin-top: 25px;
+}
+@media (max-width: 640px) {
+  .hero-showcase { min-height: 100svh; }
+  .hero-inner-centered {
+    min-height: 100svh;
+    padding-top: 104px;
+    padding-bottom: 48px;
+  }
+  .hero-copy-centered > .eyebrow {
+    max-width: 100%;
+    font-size: .62rem;
+    letter-spacing: .09em;
+    line-height: 1.5;
+  }
+  .hero-copy-centered h1 {
+    font-size: clamp(2.55rem, 12vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -.06em;
+    margin-top: 26px;
+  }
+  .orbit-hero {
+    width: min(82vw, 340px);
+    top: 32%;
+  }
+  .orbit-hero .orbit-logo-spin {
+    width: clamp(78px, 22vw, 112px);
+    height: clamp(78px, 22vw, 112px);
+  }
+  .orbit-hero .orbit-node {
+    width: 40px;
+    height: 40px;
+    padding: 11px;
+  }
+  .hero-copy-centered > p {
+    margin-top: 27px;
+    max-width: 390px;
+    font-size: .98rem;
+  }
+  .hero-copy-centered .hero-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 360px);
+    margin: 22px auto 0;
+  }
+  .hero-copy-centered .hero-actions .button { width: 100%; min-height: 48px; }
+  .hero-copy-centered .capability-line {
+    max-width: 330px;
+    margin: 20px auto 0;
+    font-size: .6rem;
+    letter-spacing: .09em;
+    line-height: 1.9;
+  }
+}
+@media (max-width: 360px) {
+  .hero-copy-centered h1 { font-size: clamp(2.35rem, 11.5vw, 2.7rem); }
+  .orbit-hero { width: min(84vw, 300px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy-centered .hero-line {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    animation: none;
+  }
+  .orbit-hero .orbit-ring,
+  .orbit-hero .orbit-logo-spin,
+  .orbit-hero .orbit-node { animation: none; }
+}
