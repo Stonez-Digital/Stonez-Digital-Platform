@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { site, supabaseAnonKey, supabaseUrl } from '../config'
 import { useMetadata } from '../hooks/useMetadata'
+import { recordActivity } from '../lib/activity'
 
 const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
@@ -44,6 +45,10 @@ export default function PasswordRecoveryPage({ navigate }: { navigate: (path: st
     const { error: updateError } = await supabase.auth.updateUser({ password })
     if (updateError) setError('The password could not be updated. Request a fresh recovery link and try again.')
     else {
+      const { data: sessionData } = await supabase.auth.getSession()
+      if (sessionData.session) {
+        await recordActivity(supabase, sessionData.session.user.id, 'password.updated', { flow: 'recovery' })
+      }
       setMessage('Your password has been updated. You can now continue to the admin dashboard.')
       setPassword(''); setConfirmPassword('')
       window.setTimeout(() => navigate('/admin'), 1200)
