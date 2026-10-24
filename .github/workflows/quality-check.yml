@@ -38,16 +38,16 @@ jobs:
           deno-version: v2.x
       - name: Test trusted contact IP resolution
         run: deno test --no-lock supabase/functions/_shared/client-address_test.ts
+      - name: Start isolated mock Supabase REST API
+        run: node scripts/ci/mock-supabase-rest.mjs > /tmp/mock-supabase.log 2>&1 &
       - name: Smoke-test contact handler with synthetic requests only
         env:
-          SUPABASE_URL: http://127.0.0.1:9
+          SUPABASE_URL: http://127.0.0.1:54321
           SUPABASE_SERVICE_ROLE_KEY: local-runtime-test-key
           RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars
         run: |
           set -euo pipefail
 
-          # This starts the function only on the ephemeral GitHub runner.
-          # The deliberately unreachable local URL prevents any database access.
           deno run --allow-net --allow-env supabase/functions/submit-contact/index.ts > /tmp/submit-contact.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
@@ -65,8 +65,9 @@ jobs:
             echo "Local contact handler did not start"
             exit 1
           fi
+          curl --fail --silent --show-error http://127.0.0.1:54321/_health >/dev/null
 
-          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; do not store this request.","website":""}'
+          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":""}'
 
           spoofed_status=$(curl --silent --show-error --output /tmp/spoofed-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
@@ -88,15 +89,22 @@ jobs:
             exit 1
           fi
 
-          trusted_status=$(curl --silent --show-error --output /tmp/trusted-response.json --write-out '%{http_code}' \
+          valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
             --header 'cf-connecting-ip: 203.0.113.9' \
             --data "$payload" http://127.0.0.1:8000/)
-          if [ "$trusted_status" != "500" ]; then
-            cat /tmp/trusted-response.json
-            echo "Expected a synthetic trusted-address request to reach the deliberately unreachable local database endpoint and return HTTP 500; got $trusted_status"
+          if [ "$valid_status" != "200" ] || ! jq -e '.success == true' /tmp/valid-response.json >/dev/null; then
+            cat /tmp/valid-response.json
+            echo "Expected a valid synthetic contact submission to return HTTP 200; got $valid_status"
             exit 1
           fi
 
-          echo "PASS: spoofed and missing address headers are rejected before database access."
-          echo "PASS: a supplied cf-connecting-ip passes address validation; the dummy local database endpoint prevents writes."
+          stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
+          if ! jq -e '.rateLimitCalls == 1 and .submissionInserts == 1' <<<"$stats" >/dev/null; then
+            echo "Unexpected mock database call counts after rejected and accepted requests:"
+            jq . <<<"$stats"
+            exit 1
+          fi
+
+          echo "PASS: spoofed forwarding headers and missing client IP are rejected before database access."
+          echo "PASS: a valid synthetic contact request returns HTTP 200 using only an in-memory mock; exactly one rate-limit call and one mock insert occurred."
