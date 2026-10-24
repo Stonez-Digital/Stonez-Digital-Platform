@@ -32,7 +32,8 @@ const server = createServer(async (req, res) => {
       json(400, { message: 'Unexpected rate-limit RPC payload' })
       return
     }
-    rateLimitKeyHashes.push(body.p_key_hash)\n    json(200, true)
+    rateLimitKeyHashes.push(body.p_key_hash)
+    json(200, true)
     return
   }
 
