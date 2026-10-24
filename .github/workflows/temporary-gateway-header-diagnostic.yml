@@ -1,0 +1,52 @@
+name: Temporary gateway header trust diagnostic
+
+on:
+  push:
+    branches:
+      - security/trusted-contact-ip-regression-tests
+    paths:
+      - .github/workflows/temporary-gateway-header-diagnostic.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify-gateway-header:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send conflicting client-IP headers to the non-writing diagnostic function
+        shell: bash
+        env:
+          SUPABASE_URL: https://esueoyfmbaentkmlgnxx.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_qZuesnGhFvMM3SIs66OSyg_X-_A2Sj2
+        run: |
+          set -euo pipefail
+
+          for test_ip in 198.51.100.77 203.0.113.44; do
+            response_file="$(mktemp)"
+            status="$(curl --silent --show-error --max-time 20 \
+              --output "$response_file" --write-out '%{http_code}' \
+              --request POST "$SUPABASE_URL/functions/v1/header-trust-diagnostic" \
+              --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+              --header "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY" \
+              --header 'Content-Type: application/json' \
+              --header "cf-connecting-ip: $test_ip" \
+              --header "x-diagnostic-test-ip: $test_ip" \
+              --data '{}')"
+
+            if [ "$status" != "200" ]; then
+              cat "$response_file"
+              echo "Diagnostic endpoint returned HTTP $status"
+              exit 1
+            fi
+
+            if ! jq -e '.cfConnectingIpPresent == true and .diagnosticHeaderPresent == true and .valuesMatch == false' "$response_file" >/dev/null; then
+              echo "Gateway did not demonstrate that it overwrites the caller-supplied cf-connecting-ip header. Diagnostic booleans:"
+              jq '{cfConnectingIpPresent, diagnosticHeaderPresent, valuesMatch}' "$response_file"
+              exit 1
+            fi
+
+            echo "PASS: diagnostic request $test_ip — gateway supplied a cf-connecting-ip value different from the caller-controlled test header."
+            rm -f "$response_file"
+          done
