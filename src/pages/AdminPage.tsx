@@ -33,7 +33,14 @@ export default function AdminPage({ navigate }: { navigate: (path: string) => vo
       setChecking(false)
     }
     void supabase.auth.getSession().then(({ data }) => verifyAccess(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => { void verifyAccess(nextSession) })
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      void verifyAccess(nextSession)
+      if (event === 'SIGNED_IN' && nextSession) {
+        window.setTimeout(() => {
+          void recordActivity(supabase, nextSession.user.id, 'login.success', { area: 'admin' })
+        }, 0)
+      }
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
