@@ -72,11 +72,16 @@ export function ContactForm() {
       if (!response.ok || result?.success !== true) throw new Error(`Request failed with ${response.status}`)
       setStatus('success')
       setForm(initialForm)
-      setTurnstileToken('')
     } catch (error) {
       console.error('Contact submission failed', error)
       setStatus('error')
       setMessage('We could not send your request. Please try again or contact us directly.')
+    } finally {
+      // Turnstile tokens are single-use; reset the widget after every attempted request.
+      setTurnstileToken('')
+      if (turnstileWidgetId.current && window.turnstile) {
+        window.turnstile.reset(turnstileWidgetId.current)
+      }
     }
   }
 
