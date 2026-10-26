@@ -73,6 +73,7 @@ jobs:
           # Direct requests without the proxy credential must stop before Turnstile or database access.
           direct_status=$(curl --silent --show-error --output /tmp/direct-unauth-response.json --write-out '%{http_code}' \\
             --request POST --header 'content-type: application/json' --data "$payload" http://127.0.0.1:8000/)
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
           if [ "$direct_status" != "401" ]; then
             cat /tmp/direct-unauth-response.json
             echo "Expected direct unauthenticated contact request to return HTTP 401; got $direct_status"
@@ -99,6 +100,7 @@ jobs:
           invalid_token_payload="${payload/synthetic-valid-turnstile-token/synthetic-invalid-turnstile-token}"
           invalid_token_status=$(curl --silent --show-error --output /tmp/invalid-token-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
             --data "$invalid_token_payload" http://127.0.0.1:8000/)
           if [ "$invalid_token_status" != "403" ]; then
             cat /tmp/invalid-token-response.json
@@ -108,6 +110,7 @@ jobs:
 
           valid_no_ip_status=$(curl --silent --show-error --output /tmp/no-ip-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
             --data "$payload" http://127.0.0.1:8000/)
           if [ "$valid_no_ip_status" != "200" ] || ! jq -e '.success == true' /tmp/no-ip-response.json >/dev/null; then
             cat /tmp/no-ip-response.json
@@ -117,6 +120,7 @@ jobs:
 
           valid_status=$(curl --silent --show-error --output /tmp/valid-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
             --header 'x-real-ip: 198.51.100.7' \
             --header 'x-forwarded-for: 198.51.100.8, 203.0.113.9' \
             --data "$payload" http://127.0.0.1:8000/)
@@ -128,6 +132,7 @@ jobs:
 
           preview_origin_status=$(curl --silent --show-error --output /tmp/preview-origin-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
             --header 'origin: https://22b12d06.stonez-digital-platform.pages.dev' \
             --data "$payload" http://127.0.0.1:8000/)
           if [ "$preview_origin_status" != "403" ]; then
@@ -139,6 +144,7 @@ jobs:
           preview_hostname_payload="${payload/synthetic-valid-turnstile-token/synthetic-preview-host-token}"
           preview_hostname_status=$(curl --silent --show-error --output /tmp/preview-hostname-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
             --header 'origin: https://stonez-digital-platform.pages.dev' \
             --data "$preview_hostname_payload" http://127.0.0.1:8000/)
           if [ "$preview_hostname_status" != "403" ]; then
