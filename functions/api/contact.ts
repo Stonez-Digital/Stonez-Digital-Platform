@@ -30,7 +30,7 @@ function json(status: number, body: Record<string, unknown>, origin?: string) {
   return new Response(JSON.stringify(body), { status, headers })
 }
 
-export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequest = async ({ request, env }: { request: Request; env: Env }) => {
   const origin = request.headers.get('Origin') ?? undefined
 
   if (request.method === 'OPTIONS') {
