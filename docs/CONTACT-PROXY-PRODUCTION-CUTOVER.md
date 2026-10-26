@@ -49,10 +49,9 @@ At inspection time:
 - Preview Pages configuration contains the server-side URL/key variables and a
   secret binding. Cloudflare masks secret values in API output; a masked value
   must not be interpreted as empty or as proof that a request can authenticate.
-- `wrangler.jsonc` declares a Worker entry point and rate-limit binding, but the
-  Git-connected Pages deployment settings above are not the same thing as a
-  separately deployed Worker. Do not assume the `wrangler.jsonc` Worker or its
-  bindings are running on the Pages production hostname.
+- The contact proxy is implemented only as Cloudflare Pages Functions under
+  `functions/api/`. Do not rely on a separate Workers deployment, Wrangler
+  entry point, or Workers Rate Limiting binding for this cutover.
 - The Pages runtime's optional `CONTACT_RATE_LIMITER` binding has not been
   confirmed in the actual production Pages environment. Treat that edge limit
   as unavailable until the chosen deployment model supports and exposes it.
@@ -60,10 +59,9 @@ At inspection time:
 
 **Deployment decision for this PR: use Git-connected Cloudflare Pages Functions**
 for the existing `stonez-digital-platform.pages.dev` production hostname. The
-PR already includes `functions/api/contact.ts` and an API catch-all, and the
-Pages preview verifies that runtime. Do not migrate the public hostname to a
-separately managed Worker as part of this change. The separate Wrangler Worker
-build is not evidence that Pages production has the proxy route; only the
+PR includes `functions/api/contact.ts` and an API catch-all. The separate Worker
+entry point and Wrangler configuration are not part of the deployment path and
+must not be used as evidence that the Pages production proxy is live; only the
 production Pages deployment can establish that.
 
 The optional `CONTACT_RATE_LIMITER` binding is not a cutover prerequisite for
@@ -205,7 +203,7 @@ function versions. Never copy secret values into chat, shell history, or logs.
 ## Current state at last verification
 
 - This runbook was reconciled on PR branch commit `6e4d87b247314dd8e553c8167ed6f7a90fdcf89e`; check status should be read from the latest PR head, not this historical note.
-- The selected production model is Git-connected Pages Functions. The current production deployment still has no proxy route; do not treat preview/Worker builds as production verification.
+- The selected production model is Git-connected Pages Functions. The current production deployment still has no proxy route; preview deployments are not production verification.
 - PR remains open, draft, and unmerged.
 - Preview malformed request returned HTTP 400; recorded contact row count remained
   2 at the time of that test.
