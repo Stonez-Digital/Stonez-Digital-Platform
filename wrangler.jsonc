@@ -6,7 +6,7 @@
   "ratelimits": [
     {
       "name": "CONTACT_RATE_LIMITER",
-      "namespace_id": "1001",
+      "namespace_id": "82610261026",
       "simple": { "limit": 5, "period": 60 }
     }
   ],
