@@ -1,4 +1,4 @@
-import { onRequest } from '../functions/api/contact'
+import { onRequest } from '../functions/api/contact.ts'
 
 interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>
