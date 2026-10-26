@@ -59,6 +59,7 @@ export const projects: Project[] = [
     capabilities: ['Skills catalogue', 'Practical assessments', 'Evidence submissions', 'Mentor review and verification', 'Verified learner portfolios', 'Public QR-based verification', 'Role-based dashboards', 'Verification audit logs'],
     status: 'In Development',
     statusNote: 'Actively under development. Core learner, evidence, mentor-verification, portfolio, and QR-verification foundations are documented in the repository; employer workflows and opportunity matching remain in progress.',
+    image: '/image.png',
     repositoryUrl: 'https://github.com/Stonez-Digital/skillpass-africa',
     liveUrl: 'https://skillpass-africa.onojamondayojonugba.workers.dev',
     technologies: ['Next.js', 'TypeScript', 'React', 'Supabase Auth', 'PostgreSQL', 'Row Level Security', 'Supabase Storage', 'Cloudflare Workers'],
