@@ -122,9 +122,9 @@ Deno.serve(async (request) => {
 
   // Only the Cloudflare Pages proxy may reach the contact-processing path.
   // This check must run before payload parsing, Turnstile, rate-limit RPCs, or inserts.
-  const expectedProxySecret = Deno.env.get('CONTACT_PROXY_SECRET')
+  const expectedProxySecret = Deno.env.get('CONTACT_PROXY_SECRET') ?? ''
   const suppliedProxySecret = request.headers.get('x-stonez-contact-proxy') ?? ''
-  let proxySecretMatches = Boolean(expectedProxySecret) && suppliedProxySecret.length === expectedProxySecret.length
+  let proxySecretMatches = expectedProxySecret.length > 0 && suppliedProxySecret.length === expectedProxySecret.length
   if (proxySecretMatches) {
     let difference = 0
     for (let i = 0; i < expectedProxySecret.length; i += 1) {
