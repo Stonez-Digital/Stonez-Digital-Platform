@@ -59,7 +59,19 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   }
 
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, origin, allowedOrigins)
-  if (!origin || !allowedOrigins.has(origin)) return json(403, { error: 'Origin not allowed' }, origin, allowedOrigins)
+  if (!origin || !allowedOrigins.has(origin)) {
+    // Temporary, non-secret diagnostics for preview troubleshooting; remove after root cause is fixed.
+    const requestOrigin = new URL(request.url).origin
+    return json(403, {
+      error: 'Origin not allowed',
+      diagnostic: {
+        originPresent: Boolean(origin),
+        previewOriginConfigured: Boolean(env.CONTACT_PREVIEW_ORIGIN),
+        previewOriginMatches: Boolean(origin && env.CONTACT_PREVIEW_ORIGIN === origin),
+        requestOriginMatches: Boolean(origin && requestOrigin === origin),
+      },
+    })
+  }
   if (!env.CONTACT_PROXY_SECRET || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     console.error('Contact proxy is missing required configuration')
     return json(503, { error: 'Service unavailable' }, origin, allowedOrigins)
