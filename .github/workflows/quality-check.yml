@@ -84,6 +84,11 @@ jobs:
             jq . <<<"$initial_stats"
             exit 1
           fi
+          if grep -q 'SYNTHETIC_TURNSTILE_VERIFY_CALLED' /tmp/submit-contact.log; then
+            echo "Unauthenticated request reached Turnstile verification"
+            cat /tmp/submit-contact.log
+            exit 1
+          fi
 
           missing_token_payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":""}'
           missing_token_status=$(curl --silent --show-error --output /tmp/missing-token-response.json --write-out '%{http_code}' \
