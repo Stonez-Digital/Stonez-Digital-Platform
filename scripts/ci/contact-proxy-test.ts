@@ -21,7 +21,7 @@ globalThis.fetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
 
 const env = {
   ASSETS: {
-    async fetch(_request: Request) {
+    async fetch() {
       assetCalls += 1
       return new Response('synthetic asset')
     },
