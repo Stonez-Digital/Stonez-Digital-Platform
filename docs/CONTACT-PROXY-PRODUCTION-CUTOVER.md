@@ -212,17 +212,21 @@ test without separate authorization.
 
 ## Current status at last read-only verification (2026-10-26)
 
-- PR #20 is open, draft, and unmerged; head is
-  `4878c31494b5bdce35c70877b05475f3c0473294`.
-- The latest preview deployment for that head succeeded and reports
-  `uses_functions: true`; preview smoke and CI checks passed.
-- The current production deployment remains on main commit
-  `f586b4f0c5e2f6211f26f71997d16a528caba7bf` and reports
+- PR #20 is open, draft, and unmerged; latest head is
+  `9311ff7315b516d5a09545eeaf93f3da60b8ba8c`.
+- Latest preview deployment ID `c1429e77-2a44-488b-9554-bc5a916e15a0`
+  (`https://c1429e77.stonez-digital-platform.pages.dev`) succeeded for that head
+  and reports `uses_functions: true`.
+- Contact Preview Route Smoke Test, Quality Check, Portfolio CI, and Database
+  Security Tests all passed for the latest head.
+- Production deployment ID `22d470e8-8ce5-42d6-b45f-59c6b9da8b58` remains on main
+  commit `f586b4f0c5e2f6211f26f71997d16a528caba7bf` and reports
   `uses_functions: false`.
 - Project-level production configuration lists `SUPABASE_URL`,
-  `SUPABASE_ANON_KEY`, and `CONTACT_PROXY_SECRET`; secret equality/usability
-  and runtime availability in a deployed production Functions artifact are not
-  verified.
+  `SUPABASE_ANON_KEY`, and `CONTACT_PROXY_SECRET`. Latest Supabase inspection
+  reports `submit-contact` version 12 ACTIVE, `verify_jwt: false`; its inspected
+  source does not validate `X-Stonez-Contact-Proxy`. Secret equality/usability and
+  runtime availability in a deployed production Functions artifact are not verified.
 - Prior preview malformed-request test recorded the contact row count as 2.
   A new production row-count measurement was not obtained in this review.
 - No production Pages deployment, guarded Supabase deployment, secret rotation,
