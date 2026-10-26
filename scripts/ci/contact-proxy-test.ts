@@ -1,5 +1,4 @@
 import { onRequest } from '../../functions/api/contact.ts'
-import worker from '../../src/worker.ts'
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -10,7 +9,6 @@ let rateLimitCalls = 0
 let upstreamCalls = 0
 let rateAllowed = true
 let receivedProxySecret = ''
-let assetCalls = 0
 const originalFetch = globalThis.fetch
 
 globalThis.fetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -20,16 +18,10 @@ globalThis.fetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
 }
 
 const env = {
-  ASSETS: {
-    async fetch() {
-      assetCalls += 1
-      return new Response('synthetic asset')
-    },
-  },
   CONTACT_PROXY_SECRET: secret,
   SUPABASE_URL: 'https://project.example',
   SUPABASE_ANON_KEY: 'synthetic-publishable-key',
-  CONTACT_PREVIEW_ORIGIN: 'https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev',
+  CONTACT_PREVIEW_ORIGIN: 'https://security-contact-proxy-auth.stonez-digital-platform.pages.dev',
   CONTACT_RATE_LIMITER: {
     async limit({ key }: { key: string }) {
       rateLimitCalls += 1
@@ -78,16 +70,6 @@ try {
   assert(receivedProxySecret === secret, 'proxy credential must be forwarded server-side')
   assert(rateLimitCalls === 2, 'rate limiter should run once for each allowed-origin POST')
 
-  const routedContact = await worker.fetch(request(), env)
-  assert(routedContact.status === 200, 'Worker entry point must route /api/contact to the proxy')
-  assert(upstreamCalls === 2, 'Worker contact route must forward exactly once')
-  const unknownApi = await worker.fetch(new Request('https://stonez-digital-platform.pages.dev/api/unknown'), env)
-  assert(unknownApi.status === 404, 'unknown API paths must not fall through to the SPA')
-  assert(assetCalls === 0, 'API paths must not be served as static assets')
-  const staticPage = await worker.fetch(new Request('https://stonez-digital-platform.pages.dev/'), env)
-  assert(staticPage.status === 200 && await staticPage.text() === 'synthetic asset', 'non-API paths must use the assets binding')
-  assert(assetCalls === 1, 'static routes should be delegated to the assets binding')
-
   const previewOriginRequest = new Request('https://stonez-digital-platform.pages.dev/api/contact', {
     method: 'POST',
     headers: {
@@ -98,12 +80,11 @@ try {
     body: payload,
   })
   const previewOriginResponse = await onRequest({ request: previewOriginRequest, env } as Parameters<typeof onRequest>[0])
-  assert(previewOriginResponse.status === 200, 'configured preview origin should be accepted')
+  assert(previewOriginResponse.status === 200, 'configured Pages preview origin should be accepted')
   assert(previewOriginResponse.headers.get('Access-Control-Allow-Origin') === env.CONTACT_PREVIEW_ORIGIN, 'preview origin should receive matching CORS response header')
 
-  // Pages Functions does not currently expose the Workers Rate Limit binding in its
-  // documented binding set. Verify the proxy remains usable without that optional
-  // edge binding; submit-contact still enforces Turnstile and database rate limits.
+  // Pages Functions does not expose the Workers Rate Limit binding here. The
+  // Supabase function must retain its Turnstile and database rate limits.
   const pagesEnv = { ...env, CONTACT_RATE_LIMITER: undefined }
   const pagesRequest = new Request('https://stonez-digital-platform.pages.dev/api/contact', {
     method: 'POST',
@@ -116,12 +97,12 @@ try {
   })
   const pagesResponse = await onRequest({ request: pagesRequest, env: pagesEnv } as Parameters<typeof onRequest>[0])
   assert(pagesResponse.status === 200, 'Pages runtime without an edge limiter should still proxy to backend controls')
-  assert(upstreamCalls === 4, 'Pages fallback should forward once to the backend controls')
+  assert(upstreamCalls === 4, 'Pages request should forward exactly once to backend controls')
 
-  console.log('PASS: configured preview origin is allowed without widening the production origin allowlist.')
-  console.log('PASS: origin rejection and edge rate limiting happen before upstream forwarding.')
+  console.log('PASS: configured Pages preview origin is allowed without widening the production origin allowlist.')
+  console.log('PASS: origin rejection and optional edge rate limiting happen before upstream forwarding.')
   console.log('PASS: accepted requests receive the server-only proxy credential.')
-  console.log('PASS: Worker entry point routes contact API requests and preserves static asset serving.')
+  console.log('PASS: Pages Functions route tests do not depend on a separate Worker entry point.')
 } finally {
   globalThis.fetch = originalFetch
 }
