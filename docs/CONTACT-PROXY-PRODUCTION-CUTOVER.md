@@ -38,10 +38,14 @@ At inspection time:
 - Latest PR preview deployment: `c81567c6`, built from branch commit
   `7d74da9bff83a6b7ed27ef86f820d08f78198236`; it reported
   `uses_functions: true` and has the PR preview alias.
-- Production Pages runtime variables currently contain the public `VITE_*`
-  Supabase URL/key and Turnstile site key only. They do not contain the
-  server-side `SUPABASE_URL`, `SUPABASE_ANON_KEY`, or
-  `CONTACT_PROXY_SECRET` required by the proxy.
+- Production Pages runtime initially contained only the public `VITE_*`
+  Supabase URL/key and Turnstile site key. After the six CI checks passed, the
+  server-side `SUPABASE_URL` and `SUPABASE_ANON_KEY` were added to the
+  production Pages project configuration as non-secret environment variables.
+  This configuration update did not trigger a deployment. The production
+  `CONTACT_PROXY_SECRET` is still not configured; do not deploy the proxy or
+  guarded Supabase function until the same secret is securely synchronized to
+  both production Pages and Supabase. No secret value is recorded here.
 - Preview Pages configuration contains the server-side URL/key variables and a
   secret binding. Cloudflare masks secret values in API output; a masked value
   must not be interpreted as empty or as proof that a request can authenticate.
