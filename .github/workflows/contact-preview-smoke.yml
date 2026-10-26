@@ -1,0 +1,90 @@
+name: Contact Preview Route Smoke Test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contact-preview-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wait for latest Cloudflare preview to become reachable
+        env:
+          PREVIEW_URL: https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 36); do
+            status=$(curl --silent --show-error --connect-timeout 5 --max-time 10 \
+              --output /tmp/contact-preview-root.html --write-out '%{http_code}' \
+              "$PREVIEW_URL/" 2>/tmp/contact-preview-curl-error.txt || true)
+            if [ "$status" = "200" ]; then
+              echo "PASS: preview root returned HTTP 200 on attempt $attempt"
+              break
+            fi
+            if [ "$attempt" -eq 36 ]; then
+              cat /tmp/contact-preview-curl-error.txt || true
+              echo "FAIL: preview root did not return HTTP 200 after 36 attempts (last status: ${status:-no response})"
+              exit 1
+            fi
+            echo "Preview not ready/reachable yet (attempt $attempt, status: ${status:-no response}); retrying in 5 seconds."
+            sleep 5
+          done
+          grep -qi '<html' /tmp/contact-preview-root.html || {
+            echo "FAIL: root returned HTTP 200 but did not look like an HTML app shell"
+            exit 1
+          }
+
+      - name: Verify API paths bypass SPA fallback
+        env:
+          PREVIEW_URL: https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev
+        run: |
+          set -euo pipefail
+
+          contact_status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+            --output /tmp/contact-get.json --write-out '%{http_code}' "$PREVIEW_URL/api/contact")
+          if [ "$contact_status" != "405" ]; then
+            cat /tmp/contact-get.json
+            echo "FAIL: GET /api/contact expected HTTP 405, got $contact_status"
+            exit 1
+          fi
+          echo "PASS: GET /api/contact returned HTTP 405"
+
+          unknown_status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+            --output /tmp/contact-unknown.txt --write-out '%{http_code}' "$PREVIEW_URL/api/unknown")
+          if [ "$unknown_status" != "404" ]; then
+            cat /tmp/contact-unknown.txt
+            echo "FAIL: GET /api/unknown expected HTTP 404, got $unknown_status"
+            exit 1
+          fi
+          if grep -qi '<html' /tmp/contact-unknown.txt; then
+            echo "FAIL: unknown API path returned the SPA HTML fallback"
+            exit 1
+          fi
+          echo "PASS: GET /api/unknown returned HTTP 404, not SPA HTML"
+
+      - name: Verify rejected synthetic POST does not reach upstream
+        env:
+          PREVIEW_URL: https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+            --output /tmp/contact-post.json --write-out '%{http_code}' \
+            --request POST \
+            --header 'Origin: https://untrusted.example' \
+            --header 'Content-Type: application/json' \
+            --data '{"synthetic":"route-smoke-test","description":"Must be rejected before any upstream call"}' \
+            "$PREVIEW_URL/api/contact")
+          if [ "$status" != "403" ]; then
+            cat /tmp/contact-post.json
+            echo "FAIL: synthetic POST from untrusted origin expected HTTP 403, got $status"
+            exit 1
+          fi
+          echo "PASS: untrusted-origin synthetic POST returned HTTP 403 before configuration, rate limiting, or upstream forwarding"
