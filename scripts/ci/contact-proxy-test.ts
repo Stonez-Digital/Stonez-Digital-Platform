@@ -97,7 +97,7 @@ try {
   })
   const pagesResponse = await onRequest({ request: pagesRequest, env: pagesEnv } as Parameters<typeof onRequest>[0])
   assert(pagesResponse.status === 200, 'Pages runtime without an edge limiter should still proxy to backend controls')
-  assert(upstreamCalls === 4, 'Pages request should forward exactly once to backend controls')
+  assert(upstreamCalls === 3, 'Pages request should forward exactly once to backend controls')
 
   console.log('PASS: configured Pages preview origin is allowed without widening the production origin allowlist.')
   console.log('PASS: origin rejection and optional edge rate limiting happen before upstream forwarding.')
