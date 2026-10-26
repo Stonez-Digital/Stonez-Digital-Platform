@@ -7,13 +7,21 @@ interface Env {
   CONTACT_RATE_LIMITER: RateLimitBinding
   SUPABASE_URL: string
   SUPABASE_ANON_KEY: string
+  CONTACT_PREVIEW_ORIGIN?: string
 }
 
-const allowedOrigins = new Set([
+const productionAllowedOrigins = [
   'https://stonezdigital.com',
   'https://www.stonezdigital.com',
   'https://stonez-digital-platform.pages.dev',
-])
+]
+
+function allowedOriginsFor(env: Env) {
+  return new Set([
+    ...productionAllowedOrigins,
+    ...(env.CONTACT_PREVIEW_ORIGIN ? [env.CONTACT_PREVIEW_ORIGIN] : []),
+  ])
+}
 
 const jsonHeaders = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -21,7 +29,7 @@ const jsonHeaders = {
   'X-Content-Type-Options': 'nosniff',
 }
 
-function json(status: number, body: Record<string, unknown>, origin?: string) {
+function json(status: number, body: Record<string, unknown>, origin?: string, allowedOrigins = new Set<string>()) {
   const headers = new Headers(jsonHeaders)
   if (origin && allowedOrigins.has(origin)) {
     headers.set('Access-Control-Allow-Origin', origin)
@@ -32,6 +40,7 @@ function json(status: number, body: Record<string, unknown>, origin?: string) {
 
 export const onRequest = async ({ request, env }: { request: Request; env: Env }) => {
   const origin = request.headers.get('Origin') ?? undefined
+  const allowedOrigins = allowedOriginsFor(env)
 
   if (request.method === 'OPTIONS') {
     if (!origin || !allowedOrigins.has(origin)) return new Response(null, { status: 403 })
@@ -47,27 +56,27 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
     })
   }
 
-  if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, origin)
-  if (!origin || !allowedOrigins.has(origin)) return json(403, { error: 'Origin not allowed' }, origin)
+  if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, origin, allowedOrigins)
+  if (!origin || !allowedOrigins.has(origin)) return json(403, { error: 'Origin not allowed' }, origin, allowedOrigins)
   if (!env.CONTACT_PROXY_SECRET || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     console.error('Contact proxy is missing required configuration')
-    return json(503, { error: 'Service unavailable' }, origin)
+    return json(503, { error: 'Service unavailable' }, origin, allowedOrigins)
   }
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
-    return json(415, { error: 'Content-Type must be application/json' }, origin)
+    return json(415, { error: 'Content-Type must be application/json' }, origin, allowedOrigins)
   }
 
   const declaredLength = Number(request.headers.get('content-length') ?? '0')
   if (!Number.isFinite(declaredLength) || declaredLength > 16_384) {
-    return json(413, { error: 'Request body too large' }, origin)
+    return json(413, { error: 'Request body too large' }, origin, allowedOrigins)
   }
 
   const clientAddress = request.headers.get('CF-Connecting-IP')
-  if (!clientAddress) return json(403, { error: 'Request could not be verified' }, origin)
+  if (!clientAddress) return json(403, { error: 'Request could not be verified' }, origin, allowedOrigins)
 
   try {
     const rate = await env.CONTACT_RATE_LIMITER.limit({ key: clientAddress })
-    if (!rate.success) return json(429, { error: 'Too many requests. Please try again later.' }, origin)
+    if (!rate.success) return json(429, { error: 'Too many requests. Please try again later.' }, origin, allowedOrigins)
   } catch {
     console.error('Contact edge rate limiter unavailable')
     return json(503, { error: 'Service unavailable' }, origin)
@@ -77,7 +86,7 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   try {
     body = await request.text()
   } catch {
-    return json(400, { error: 'Invalid request body' }, origin)
+    return json(400, { error: 'Invalid request body' }, origin, allowedOrigins)
   }
   if (new TextEncoder().encode(body).byteLength > 16_384) {
     return json(413, { error: 'Request body too large' }, origin)
@@ -98,7 +107,7 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
       redirect: 'manual',
     })
   } catch {
-    return json(502, { error: 'Contact service unavailable' }, origin)
+    return json(502, { error: 'Contact service unavailable' }, origin, allowedOrigins)
   }
 
   const responseBody = await response.text()
