@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, Mail, MapPin, MessageCircle, Send } from 'lucide-react'
-import { site, supabaseAnonKey, supabaseUrl, turnstileSiteKey, whatsappUrl } from '../config'
+import { site, turnstileSiteKey, whatsappUrl } from '../config'
 
 type TurnstileApi = { render: (container: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void; 'error-callback': () => void }) => string; remove: (widgetId: string) => void; reset: (widgetId: string) => void }
 
@@ -65,8 +65,8 @@ export function ContactForm() {
     }
     setStatus('submitting')
     try {
-      const response = await fetch(`${supabaseUrl}/functions/v1/submit-contact`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey }, body: JSON.stringify({ ...form, turnstileToken }),
+      const response = await fetch('/api/contact', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, turnstileToken }),
       })
       const result = await response.json().catch(() => null) as { success?: boolean } | null
       if (!response.ok || result?.success !== true) throw new Error(`Request failed with ${response.status}`)
