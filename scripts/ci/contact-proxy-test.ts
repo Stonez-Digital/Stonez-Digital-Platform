@@ -101,6 +101,23 @@ try {
   assert(previewOriginResponse.status === 200, 'configured preview origin should be accepted')
   assert(previewOriginResponse.headers.get('Access-Control-Allow-Origin') === env.CONTACT_PREVIEW_ORIGIN, 'preview origin should receive matching CORS response header')
 
+  // Pages Functions does not currently expose the Workers Rate Limit binding in its
+  // documented binding set. Verify the proxy remains usable without that optional
+  // edge binding; submit-contact still enforces Turnstile and database rate limits.
+  const { CONTACT_RATE_LIMITER: _unusedLimiter, ...pagesEnv } = env
+  const pagesRequest = new Request('https://stonez-digital-platform.pages.dev/api/contact', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://stonez-digital-platform.pages.dev',
+      'Content-Type': 'application/json',
+      'CF-Connecting-IP': '198.51.100.10',
+    },
+    body: payload,
+  })
+  const pagesResponse = await onRequest({ request: pagesRequest, env: pagesEnv } as Parameters<typeof onRequest>[0])
+  assert(pagesResponse.status === 200, 'Pages runtime without an edge limiter should still proxy to backend controls')
+  assert(upstreamCalls === 3, 'Pages fallback should forward once to the backend controls')
+
   console.log('PASS: configured preview origin is allowed without widening the production origin allowlist.')
   console.log('PASS: origin rejection and edge rate limiting happen before upstream forwarding.')
   console.log('PASS: accepted requests receive the server-only proxy credential.')
