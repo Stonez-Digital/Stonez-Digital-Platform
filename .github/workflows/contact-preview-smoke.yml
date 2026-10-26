@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Wait for latest Cloudflare preview to become reachable
         env:
-          PREVIEW_URL: https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev
+          PREVIEW_URL: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
         run: |
           set -euo pipefail
           for attempt in $(seq 1 36); do
@@ -44,7 +44,7 @@ jobs:
 
       - name: Verify API paths bypass SPA fallback
         env:
-          PREVIEW_URL: https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev
+          PREVIEW_URL: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
         run: |
           set -euo pipefail
 
@@ -72,7 +72,7 @@ jobs:
 
       - name: Verify rejected synthetic POST does not reach upstream
         env:
-          PREVIEW_URL: https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev
+          PREVIEW_URL: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
         run: |
           set -euo pipefail
           status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
@@ -88,3 +88,41 @@ jobs:
             exit 1
           fi
           echo "PASS: untrusted-origin synthetic POST returned HTTP 403 before configuration, rate limiting, or upstream forwarding"
+
+      - name: Verify allowed-origin preflight without submitting contact data
+        env:
+          PREVIEW_URL: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
+          ALLOWED_PREVIEW_ORIGIN: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+            --output /tmp/contact-preflight.txt --write-out '%{http_code}' \
+            --request OPTIONS \
+            --header "Origin: $ALLOWED_PREVIEW_ORIGIN" \
+            --header 'Access-Control-Request-Method: POST' \
+            --header 'Access-Control-Request-Headers: content-type' \
+            "$PREVIEW_URL/api/contact")
+          if [ "$status" != "204" ]; then
+            cat /tmp/contact-preflight.txt
+            echo "FAIL: allowed-origin preflight expected HTTP 204, got $status"
+            exit 1
+          fi
+          # Assert the exact origin is reflected and POST is permitted. OPTIONS carries no contact payload.
+          headers=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
+            --dump-header - --output /dev/null \
+            --request OPTIONS \
+            --header "Origin: $ALLOWED_PREVIEW_ORIGIN" \
+            --header 'Access-Control-Request-Method: POST' \
+            --header 'Access-Control-Request-Headers: content-type' \
+            "$PREVIEW_URL/api/contact")
+          printf '%s\n' "$headers" | grep -Fqi "access-control-allow-origin: $ALLOWED_PREVIEW_ORIGIN" || {
+            printf '%s\n' "$headers"
+            echo "FAIL: preflight did not return the exact allowed origin"
+            exit 1
+          }
+          printf '%s\n' "$headers" | grep -Fqi 'access-control-allow-methods: POST, OPTIONS' || {
+            printf '%s\n' "$headers"
+            echo "FAIL: preflight did not permit POST, OPTIONS"
+            exit 1
+          }
+          echo "PASS: allowed-origin preflight returned HTTP 204 with exact CORS origin; no contact submission was sent"
