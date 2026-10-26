@@ -25,9 +25,14 @@ jobs:
             status=$(curl --silent --show-error --connect-timeout 5 --max-time 10 \
               --output /tmp/contact-preview-root.html --write-out '%{http_code}' \
               "$PREVIEW_URL/" 2>/tmp/contact-preview-curl-error.txt || true)
-            if [ "$status" = "200" ]; then
-              echo "PASS: preview root returned HTTP 200 on attempt $attempt"
-              break
+            if [ "$status" = "200" ] && grep -qi '<html' /tmp/contact-preview-root.html; then
+              api_status=$(curl --silent --show-error --connect-timeout 5 --max-time 10 \
+                --output /tmp/contact-preview-api-ready.txt --write-out '%{http_code}' \
+                "$PREVIEW_URL/api/unknown" 2>/dev/null || true)
+              if [ "$api_status" = "404" ] && ! grep -qi '<html' /tmp/contact-preview-api-ready.txt; then
+                echo "PASS: preview root is reachable and latest API 404 handler is active on attempt $attempt"
+                break
+              fi
             fi
             if [ "$attempt" -eq 36 ]; then
               cat /tmp/contact-preview-curl-error.txt || true
