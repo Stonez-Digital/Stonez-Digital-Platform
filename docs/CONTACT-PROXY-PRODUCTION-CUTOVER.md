@@ -51,9 +51,13 @@ Read-only Cloudflare API inspection found:
   `CONTACT_PROXY_SECRET`, and `CONTACT_PREVIEW_ORIGIN`. The preview origin is
   `https://security-contact-proxy-auth.stonez-digital-platform.pages.dev`.
   Do not carry this preview-only origin into production.
-- Cloudflare masks secret values in API output. **The production and Supabase
-  secret values have not been independently verified as equal or usable.** Treat
-  synchronization as an unresolved preflight check. Do not reveal either value.
+- Cloudflare masks secret values in API output, and the available Supabase tools
+  do not expose a secret-value comparison. **Production Pages and Supabase secret
+  equality has not been independently verified.** Treat synchronization as an
+  unresolved preflight blocker. Do not reveal either value. Use an approved secure
+  operator procedure to compare/set both values without printing them; if equality
+  cannot be demonstrated, stop and plan a coordinated secret set during the approved
+  window rather than claiming synchronization.
 - The Pages proxy lives under `functions/api/`. Do not use a separate Worker
   deployment or Wrangler configuration as proof that the Pages production route
   is live.
@@ -74,9 +78,10 @@ recording secret values.
       runbook.
 - [ ] Current production Pages deployment ID/commit is recorded for rollback.
 - [ ] Current active Supabase `submit-contact` version and JWT setting are
-      confirmed immediately before the window. Prior recorded state was version
-      11, ACTIVE, `verify_jwt: false`, without the proxy-secret guard; re-check
-      before acting rather than assuming it has not changed.
+      confirmed immediately before the window. Latest read-only Supabase inspection on 2026-10-26 reports version
+      12, ACTIVE, `verify_jwt: false`; inspected source does not validate
+      `X-Stonez-Contact-Proxy`. Re-check immediately before acting rather than
+      assuming it has not changed.
 - [ ] Production contact form's current route and active frontend behavior are
       documented without submitting unnecessary real contact data.
 - [x] Deployment model selected: Git-connected Pages Functions on the existing
