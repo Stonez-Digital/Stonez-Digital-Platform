@@ -45,6 +45,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: local-runtime-test-key
           RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars
           TURNSTILE_SECRET_KEY: local-runtime-turnstile-secret
+          CONTACT_PROXY_SECRET: local-contact-proxy-secret-at-least-32-chars
         run: |
           set -euo pipefail
 
@@ -69,9 +70,25 @@ jobs:
 
           payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
 
+          # Direct requests without the proxy credential must stop before Turnstile or database access.
+          direct_status=$(curl --silent --show-error --output /tmp/direct-unauth-response.json --write-out '%{http_code}' \\
+            --request POST --header 'content-type: application/json' --data "$payload" http://127.0.0.1:8000/)
+          if [ "$direct_status" != "401" ]; then
+            cat /tmp/direct-unauth-response.json
+            echo "Expected direct unauthenticated contact request to return HTTP 401; got $direct_status"
+            exit 1
+          fi
+          initial_stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
+          if ! jq -e '.rateLimitCalls == 0 and .submissionInserts == 0' <<<"$initial_stats" >/dev/null; then
+            echo "Unauthenticated request reached downstream database operations:"
+            jq . <<<"$initial_stats"
+            exit 1
+          fi
+
           missing_token_payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":""}'
           missing_token_status=$(curl --silent --show-error --output /tmp/missing-token-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
             --data "$missing_token_payload" http://127.0.0.1:8000/)
           if [ "$missing_token_status" != "400" ]; then
             cat /tmp/missing-token-response.json
