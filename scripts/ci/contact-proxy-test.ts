@@ -29,6 +29,7 @@ const env = {
   CONTACT_PROXY_SECRET: secret,
   SUPABASE_URL: 'https://project.example',
   SUPABASE_ANON_KEY: 'synthetic-publishable-key',
+  CONTACT_PREVIEW_ORIGIN: 'https://security-contact-proxy-auth-stonez-digital-platform.onojamondayojonugba.workers.dev',
   CONTACT_RATE_LIMITER: {
     async limit({ key }: { key: string }) {
       rateLimitCalls += 1
@@ -87,6 +88,20 @@ try {
   assert(staticPage.status === 200 && await staticPage.text() === 'synthetic asset', 'non-API paths must use the assets binding')
   assert(assetCalls === 1, 'static routes should be delegated to the assets binding')
 
+  const previewOriginRequest = new Request('https://stonez-digital-platform.pages.dev/api/contact', {
+    method: 'POST',
+    headers: {
+      Origin: env.CONTACT_PREVIEW_ORIGIN,
+      'Content-Type': 'application/json',
+      'CF-Connecting-IP': '198.51.100.10',
+    },
+    body: payload,
+  })
+  const previewOriginResponse = await onRequest({ request: previewOriginRequest, env } as Parameters<typeof onRequest>[0])
+  assert(previewOriginResponse.status === 200, 'configured preview origin should be accepted')
+  assert(previewOriginResponse.headers.get('Access-Control-Allow-Origin') === env.CONTACT_PREVIEW_ORIGIN, 'preview origin should receive matching CORS response header')
+
+  console.log('PASS: configured preview origin is allowed without widening the production origin allowlist.')
   console.log('PASS: origin rejection and edge rate limiting happen before upstream forwarding.')
   console.log('PASS: accepted requests receive the server-only proxy credential.')
   console.log('PASS: Worker entry point routes contact API requests and preserves static asset serving.')
