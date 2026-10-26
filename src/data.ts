@@ -52,6 +52,23 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: 'skillpass-africa',
+    name: 'SkillPass Africa',
+    tagline: 'Digital Skills Passport & Verified Portfolio',
+    description: 'A digital skills passport helping young Africans demonstrate practical abilities through assessment evidence, mentor verification, and shareable portfolios.',
+    capabilities: ['Skills catalogue', 'Practical assessments', 'Evidence submissions', 'Mentor review and verification', 'Verified learner portfolios', 'Public QR-based verification', 'Role-based dashboards', 'Verification audit logs'],
+    status: 'In Development',
+    statusNote: 'Actively under development. Core learner, evidence, mentor-verification, portfolio, and QR-verification foundations are documented in the repository; employer workflows and opportunity matching remain in progress.',
+    repositoryUrl: 'https://github.com/Stonez-Digital/skillpass-africa',
+    liveUrl: 'https://skillpass-africa.onojamondayojonugba.workers.dev',
+    technologies: ['Next.js', 'TypeScript', 'React', 'Supabase Auth', 'PostgreSQL', 'Row Level Security', 'Supabase Storage', 'Cloudflare Workers'],
+    overview: [
+      'Learners can discover practical skills, complete assessments, submit evidence, and build portfolios that reflect demonstrated work rather than theory alone.',
+      'Approved mentors can review submissions, record verification decisions and feedback, and issue public verification records with unique IDs and QR-linked pages.',
+      'The project uses Supabase authentication, database policies, and private evidence storage. The public description distinguishes implemented foundations from employer and opportunity features still being developed.',
+    ],
+  },
+  {
     slug: 'aije',
     name: 'AIJE',
     tagline: 'AI-Powered Community Safety & Early-Warning Platform',
