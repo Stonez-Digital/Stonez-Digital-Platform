@@ -109,9 +109,9 @@ jobs:
             exit 1
           fi
 
-          preview_origin_status=$(curl --silent --show-error --output /tmp/preview-origin-response.json --write-out '%{http_code}' \\
-            --request POST --header 'content-type: application/json' \\
-            --header 'origin: https://22b12d06.stonez-digital-platform.pages.dev' \\
+          preview_origin_status=$(curl --silent --show-error --output /tmp/preview-origin-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'origin: https://22b12d06.stonez-digital-platform.pages.dev' \
             --data "$payload" http://127.0.0.1:8000/)
           if [ "$preview_origin_status" != "403" ]; then
             cat /tmp/preview-origin-response.json
@@ -120,9 +120,9 @@ jobs:
           fi
 
           preview_hostname_payload="${payload/synthetic-valid-turnstile-token/synthetic-preview-host-token}"
-          preview_hostname_status=$(curl --silent --show-error --output /tmp/preview-hostname-response.json --write-out '%{http_code}' \\
-            --request POST --header 'content-type: application/json' \\
-            --header 'origin: https://stonez-digital-platform.pages.dev' \\
+          preview_hostname_status=$(curl --silent --show-error --output /tmp/preview-hostname-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'origin: https://stonez-digital-platform.pages.dev' \
             --data "$preview_hostname_payload" http://127.0.0.1:8000/)
           if [ "$preview_hostname_status" != "403" ]; then
             cat /tmp/preview-hostname-response.json
