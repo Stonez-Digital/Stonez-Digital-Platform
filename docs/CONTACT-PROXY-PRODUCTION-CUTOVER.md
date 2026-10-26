@@ -3,110 +3,153 @@
 Status: **PREPARATION ONLY — NOT APPROVED FOR EXECUTION**
 
 This runbook coordinates PR #20's same-origin contact proxy with the Supabase
-`submit-contact` authentication guard. The current deployed Supabase function
-(version 11 at last verification) does not validate
-`X-Stonez-Contact-Proxy`. The proxy secret being present in project secrets
-does not activate authentication until the guarded function version is deployed.
+`submit-contact` authentication guard. The deployed Supabase function was
+last verified as version 11 and does not validate `X-Stonez-Contact-Proxy`.
+A project secret by itself does not activate authentication until guarded
+function code is deployed.
 
 ## Safety invariants
 
-- Keep PR #20 open as a draft until review and cutover preparation are complete.
+- Keep PR #20 open as a draft until the production deployment path, review, and
+  rollback preparation are complete.
 - Do not deploy the guarded Supabase function before the production frontend
   sends contact requests through the proxy. Doing so would break the current
   browser-to-Supabase contact form.
 - Never put `CONTACT_PROXY_SECRET` in `VITE_*` variables, source code, CI
   logs, request logs, or a browser response.
-- Never use a real/valid contact payload for rejection tests. Use malformed
-  `{}` requests and synthetic unauthorized requests only.
+- Use malformed `{}` requests and synthetic unauthorized requests for rejection
+  tests. Do not send valid contact payloads during this rejection-only rollout.
 - Do not change database schema, RLS, or production contact rows for this rollout.
 - The proxy secret is a shared credential, not a substitute for Origin checks,
   Turnstile, rate limiting, or server-side validation.
 
+## Verified deployment configuration (2026-10-26)
+
+The live Cloudflare Pages project is `stonez-digital-platform`, hostname
+`https://stonez-digital-platform.pages.dev`, connected to
+`Stonez-Digital/Stonez-Digital-Platform` with production branch `main`,
+build command `npm run build`, and output directory `dist`.
+
+At inspection time:
+
+- Canonical production Pages deployment: `22d470e8`, built from main commit
+  `f586b4f0c5e2f6211f26f71997d16a528caba7bf`; the API reported
+  `uses_functions: false` for this deployed production artifact.
+- Latest PR preview deployment: `c81567c6`, built from branch commit
+  `7d74da9bff83a6b7ed27ef86f820d08f78198236`; it reported
+  `uses_functions: true` and has the PR preview alias.
+- Production Pages runtime variables currently contain the public `VITE_*`
+  Supabase URL/key and Turnstile site key only. They do not contain the
+  server-side `SUPABASE_URL`, `SUPABASE_ANON_KEY`, or
+  `CONTACT_PROXY_SECRET` required by the proxy.
+- Preview Pages configuration contains the server-side URL/key variables and a
+  secret binding. Cloudflare masks secret values in API output; a masked value
+  must not be interpreted as empty or as proof that a request can authenticate.
+- `wrangler.jsonc` declares a Worker entry point and rate-limit binding, but the
+  Git-connected Pages deployment settings above are not the same thing as a
+  separately deployed Worker. Do not assume the `wrangler.jsonc` Worker or its
+  bindings are running on the Pages production hostname.
+- The Pages runtime's optional `CONTACT_RATE_LIMITER` binding has not been
+  confirmed in the actual production Pages environment. Treat that edge limit
+  as unavailable until the chosen deployment model supports and exposes it.
+  Existing Supabase Turnstile and database rate limits must remain enabled.
+
+**Implication:** the preview smoke tests prove the PR preview route works, but
+the current production deployment does not yet serve that Pages Function route.
+The cutover plan must use the actual Pages deployment flow (or explicitly decide
+to migrate the public hostname to a separately managed Worker). Do not mix these
+deployment models or assume that a successful Wrangler build deploys a Pages
+Function.
+
 ## Phase 0 — preflight and change freeze
 
-Record the current production Worker/Pages deployment ID, active frontend commit,
-and deployed Supabase `submit-contact` function version. Save the current
-deployment references for rollback; do not copy secrets into the record.
-
-Before proceeding, inspect the current `wrangler.jsonc` and Cloudflare runtime
-configuration and confirm which deployment model is serving the public hostname.
-The repository has used Pages and now declares a Worker entry point; do not assume
-the dashboard's environment names or binding support are interchangeable.
+Record the current production Pages deployment ID/commit and deployed Supabase
+function version. Preserve rollback references; do not copy secrets into the
+record.
 
 Confirm all of the following:
 
-- [ ] The PR head CI checks are green and the PR remains unmerged.
-- [ ] The production contact form currently works and its current deployment is
-      recorded without submitting unnecessary real contact data.
-- [ ] The `CONTACT_RATE_LIMITER` namespace ID is unique in this Cloudflare
-      account and the production binding is supported by the actual deployment.
-      Do not assume a binding declared in `wrangler.jsonc` exists at runtime.
-- [ ] The preview-only configuration and secret are not being mistaken for
-      production configuration.
+- [ ] PR head CI checks are green and PR #20 remains unmerged.
+- [ ] The production contact form's current route and active deployment are
+      documented; do not submit unnecessary real contact data.
+- [ ] The team has chosen **one** target deployment model: Git-connected Pages
+      Functions (consistent with the existing Pages project), or a separately
+      managed Worker with explicit routing. The runbook below assumes Pages
+      Functions unless that decision is changed and reviewed.
+- [ ] The Pages production environment can receive the required server-side
+      bindings and secret without putting them in `VITE_*` variables.
+- [ ] The numeric `CONTACT_RATE_LIMITER` namespace ID is unique in the account
+      and supported by the selected runtime. Do not assume the ID in
+      `wrangler.jsonc` is automatically bound in Pages.
+- [ ] Preview-only settings/origins are not being treated as production settings.
 - [ ] A high-entropy secret (at least 32 random bytes) is available in a secure
-      operator session. Never print it. If the already-synchronized secret's
-      value is unavailable, generate a new one and synchronize both endpoints
-      together during the planned window.
+      operator session. Never print it. If its value is unavailable, generate a
+      new secret and synchronize both endpoints during the planned window.
 
-**Stop** if the deployment model, binding, or secret synchronization cannot be
-confirmed.
+**Stop** if the deployment model, runtime bindings, or secret synchronization
+cannot be confirmed. No production setting has been changed as part of this
+preparation.
 
 ## Phase 1 — prepare production configuration (no deploy)
 
-Configure only the server-side runtime environment for the actual production
-Worker/Pages service:
+For the selected production Pages runtime, prepare these server-side values:
 
 - `SUPABASE_URL=https://esueoyfmbaentkmlgnxx.supabase.co`
-- `SUPABASE_ANON_KEY`: the project's publishable/anon key, stored as a
-  server-side variable and not a service-role key.
-- `CONTACT_PROXY_SECRET`: high-entropy secret stored as a secret, never as a
-  plain-text variable.
+- `SUPABASE_ANON_KEY`: the project's publishable/anon key, not a service-role
+  key. Keep it server-side for this proxy route.
+- `CONTACT_PROXY_SECRET`: high-entropy secret stored as a secret binding.
 
-Set the exact same `CONTACT_PROXY_SECRET` in the Supabase project/function
-secrets. Do not reveal or echo either value. Keep production and preview secrets
-separate where environment isolation permits. Confirm the production hostname is
-allowed by the proxy's Origin policy and that preview-only origins are not
+Set the exact same `CONTACT_PROXY_SECRET` in Supabase project/function secrets.
+Never reveal or echo either value. Keep preview and production secrets separate
+where the platform supports environment isolation. Confirm the production
+hostname is allowed by the proxy Origin policy and preview-only origins are not
 allowed in production.
 
-Do not enable the Supabase guard yet.
+Do not deploy the Supabase guard yet. Do not make a production config change
+until the Pages/Worker deployment model and binding behavior are resolved.
 
 ## Phase 2 — deploy proxy/frontend first
 
-Deploy the reviewed PR commit containing the same-origin `/api/contact` route
-and browser form change, with the production server-side variables and secret
-already present. This ordering is essential: the existing function v11 ignores
-the proxy header, so the proxy can be deployed before the guard without rejecting
-all contact submissions.
+The existing Pages project is connected to GitHub and deploys `main` to
+production; the PR preview already includes the Pages Function route. A
+production Pages Function cutover therefore needs a reviewed, controlled
+production deployment of the frontend/proxy code and its runtime bindings.
+Plan that deployment explicitly; do not assume that the preview alias itself
+is production or promote it without checking Cloudflare's supported workflow.
 
-Run only safe checks first:
+The safe sequence is:
 
-1. `GET /api/contact` returns `405`.
-2. Unknown `/api/*` routes return `404`, not the SPA HTML.
-3. A synthetic POST from an untrusted Origin returns `403`.
-4. An allowed-origin malformed `{}` POST returns the expected validation
-   rejection and does not add a contact row.
-5. Confirm the request path is same-origin browser → proxy → Supabase, and that
-   the proxy attaches the secret server-side. Do not log its value.
+1. Prepare production server-side bindings and secret in the chosen runtime,
+   without exposing them to the browser.
+2. Deploy the reviewed proxy/frontend route to the production hostname while
+   the old Supabase function (version 11) still accepts the existing flow.
+3. Verify the route and request path before enabling the Supabase guard.
 
-Record response status, deployment ID, timestamp, and the before/after
-`contact_submissions` row count. Do not treat a malformed request's 400 as proof
-that the Supabase secret guard works: function v11 can return 400 for malformed
+Safe checks:
+
+- `GET /api/contact` returns `405`.
+- Unknown `/api/*` routes return `404`, not SPA HTML.
+- A synthetic POST from an untrusted Origin returns `403`.
+- An allowed-origin malformed `{}` POST is rejected and does not add a row.
+- Confirm the proxy attaches the secret server-side without logging its value.
+
+Record status codes, deployment ID, timestamp, and before/after
+`contact_submissions` count. A malformed request returning 400 does **not**
+prove the Supabase secret guard is active: function v11 can reject malformed
 payloads without checking the secret.
 
-If the proxy deployment fails these checks, roll the frontend/Worker back to the
-recorded previous deployment while the old Supabase function is still active.
-Do not deploy the guard.
+If the proxy deployment fails before the guard is enabled, restore the recorded
+previous Pages deployment while the old function remains active. Do not deploy
+the guard.
 
 ## Phase 3 — activate the Supabase guard
 
-Only after Phase 2 passes, deploy the reviewed `submit-contact` function version
-that validates `X-Stonez-Contact-Proxy` before payload parsing, Turnstile,
-rate-limit RPCs, and database writes. Keep `verify_jwt: false` only because the
-function has its own proxy-secret authentication and was previously configured
-that way; do not weaken or change JWT settings as part of this release.
+Only after Phase 2 passes, deploy the reviewed `submit-contact` function that
+validates `X-Stonez-Contact-Proxy` before payload parsing, Turnstile, rate-limit
+RPCs, and database writes. Preserve the existing JWT configuration unless a
+separate reviewed security decision changes it.
 
-Immediately run controlled synthetic checks through the deployed function using
-the approved isolated test method:
+Run controlled synthetic checks using the approved isolated test method:
 
 - Missing proxy header → `401`.
 - Incorrect synthetic proxy header → `401`.
@@ -114,50 +157,50 @@ the approved isolated test method:
   or insert occurs.
 - Allowed-origin malformed request through the proxy → validation rejection
   (expected `400`), with no row-count increase.
-- Verify CORS and response behavior for the production origin.
+- Verify production-origin CORS and that the proxy forwards the configured
+  secret without revealing it.
 
 Do not send a valid contact payload to production merely to test authentication.
-If verifying a successful end-to-end submission becomes necessary, schedule a
-separate explicitly approved test with a designated test recipient and cleanup
-plan; do not include it in this rejection-only cutover.
+Any successful end-to-end test needs a separate approved plan, designated test
+recipient, and cleanup plan.
 
 ## Phase 4 — acceptance and monitoring
 
-- [ ] Confirm production frontend deployment and Supabase function version.
-- [ ] Confirm missing/wrong credentials are rejected before all downstream work.
+- [ ] Confirm production Pages deployment/commit and Supabase function version.
+- [ ] Confirm missing/wrong credentials are rejected before downstream work.
 - [ ] Confirm malformed proxy request created no row; compare row counts.
-- [ ] Confirm rate limiting, Turnstile, field validation, and CORS remain active.
-- [ ] Confirm the contact form's user-facing error/success handling is sensible.
-- [ ] Review logs for errors without recording secrets or full contact payloads.
-- [ ] Update the PR with evidence, then obtain review before changing draft status.
+- [ ] Confirm Turnstile, field validation, CORS, and database rate limits remain.
+- [ ] Confirm contact form user-facing errors/success handling is sensible.
+- [ ] Review logs without recording secrets or full contact payloads.
+- [ ] Attach evidence to PR and obtain review before changing its draft status.
 
 ## Rollback
 
 If the proxy/frontend deployment fails before the guard is deployed, restore the
-recorded previous frontend/Worker deployment. The old function remains compatible.
+recorded previous Pages deployment. The old function remains compatible.
 
-If the guarded function fails after the proxy is live, **do not roll the frontend
-back to direct browser-to-Supabase calls**. Keep the proxy frontend in place.
-Prefer correcting and redeploying the function. If an urgent function rollback is
-required, restore the recorded function version only as a documented temporary
-exception, because it removes the proxy-secret guard; monitor and schedule
-re-activation immediately. Do not leave the rollback described as a secure final
-state.
+If the guarded function fails after the proxy is live, do not roll the frontend
+back to direct browser-to-Supabase calls as a permanent solution. Keep the proxy
+frontend in place and prefer correcting/redeploying the function. If an urgent
+function rollback is required, restoring the prior function removes the
+proxy-secret guard; document it as a temporary exception, monitor it, and
+schedule reactivation immediately. Do not describe that rollback as a secure
+final state.
 
-After any rollback, repeat synthetic no-write checks and record the active
-frontend and function versions. Never roll secrets or deployments back by
-printing secret values into chat, shell history, or logs.
+After rollback, repeat synthetic no-write checks and record active frontend and
+function versions. Never copy secret values into chat, shell history, or logs.
 
-## Current known state (last verified)
+## Current state at last verification
 
-- PR #20 head: `62565096c5cbe6f4e3e717f2e854102899952516`.
-- CI: all six checks passed on that head.
-- PR state: open, draft, not merged.
-- Preview malformed request: HTTP 400; recorded contact row count remained 2.
-- Deployed `submit-contact`: version 11, ACTIVE, `verify_jwt: false`, and does
-  not yet enforce the proxy secret.
-- Proxy secret synchronization was previously performed for the Supabase project
-  secret and Cloudflare preview only. Production runtime variables/secrets were
-  not configured during that work.
+- PR #20 head at this runbook revision: `7d74da9bff83a6b7ed27ef86f820d08f78198236`.
+- All six checks on that commit passed.
+- PR remains open, draft, and unmerged.
+- Preview malformed request returned HTTP 400; recorded contact row count remained
+  2 at the time of that test.
+- Deployed `submit-contact` was version 11, ACTIVE, `verify_jwt: false`, and
+  did not enforce the proxy secret.
+- Proxy secret synchronization was previously performed for Supabase project
+  secrets and Cloudflare preview. Production Pages runtime variables/secrets
+  were not configured.
 - No production guarded-function deployment or production configuration change
   is authorized by this runbook.
