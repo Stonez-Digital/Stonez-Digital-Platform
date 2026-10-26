@@ -19,7 +19,8 @@
   },
   "previews": {
     "vars": {
-      "SUPABASE_URL": "https://esueoyfmbaentkmlgnxx.supabase.co"
+      "SUPABASE_URL": "https://esueoyfmbaentkmlgnxx.supabase.co",
+      "SUPABASE_ANON_KEY": "sb_publishable_qZuesnGhFvMM3SIs66OSyg_X-_A2Sj2"
     },
     "ratelimits": [
       {
