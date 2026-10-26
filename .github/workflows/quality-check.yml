@@ -109,6 +109,27 @@ jobs:
             exit 1
           fi
 
+          preview_origin_status=$(curl --silent --show-error --output /tmp/preview-origin-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'origin: https://22b12d06.stonez-digital-platform.pages.dev' \
+            --data "$payload" http://127.0.0.1:8000/)
+          if [ "$preview_origin_status" != "403" ]; then
+            cat /tmp/preview-origin-response.json
+            echo "Expected preview origin to be rejected with HTTP 403; got $preview_origin_status"
+            exit 1
+          fi
+
+          preview_hostname_payload="${payload/synthetic-valid-turnstile-token/synthetic-preview-host-token}"
+          preview_hostname_status=$(curl --silent --show-error --output /tmp/preview-hostname-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'origin: https://stonez-digital-platform.pages.dev' \
+            --data "$preview_hostname_payload" http://127.0.0.1:8000/)
+          if [ "$preview_hostname_status" != "403" ]; then
+            cat /tmp/preview-hostname-response.json
+            echo "Expected preview Turnstile hostname to be rejected with HTTP 403; got $preview_hostname_status"
+            exit 1
+          fi
+
           stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
           if ! jq -e '.rateLimitCalls == 2 and .submissionInserts == 2 and (.rateLimitKeyHashes | length) == 2 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1]' <<<"$stats" >/dev/null; then
             echo "Unexpected mock database call counts after rejected and accepted requests:"
