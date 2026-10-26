@@ -73,7 +73,6 @@ jobs:
           # Direct requests without the proxy credential must stop before Turnstile or database access.
           direct_status=$(curl --silent --show-error --output /tmp/direct-unauth-response.json --write-out '%{http_code}' \\
             --request POST --header 'content-type: application/json' --data "$payload" http://127.0.0.1:8000/)
-            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
           if [ "$direct_status" != "401" ]; then
             cat /tmp/direct-unauth-response.json
             echo "Expected direct unauthenticated contact request to return HTTP 401; got $direct_status"
