@@ -4,8 +4,6 @@ const allowedOrigins = new Set([
   'https://stonezdigital.com',
   'https://www.stonezdigital.com',
   'https://stonez-digital-platform.pages.dev',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
 ])
 const projectTypes = new Set([
   'Custom Software',
@@ -43,12 +41,7 @@ type ContactPayload = {
 function isAllowedOrigin(origin: string | null) {
   if (!origin) return false
   if (allowedOrigins.has(origin)) return true
-  try {
-    const parsed = new URL(origin)
-    return parsed.origin === origin && parsed.protocol === 'https:' && parsed.hostname.endsWith('.stonez-digital-platform.pages.dev')
-  } catch {
-    return false
-  }
+  return false
 }
 
 function corsHeaders(origin: string | null) {
@@ -174,8 +167,7 @@ Deno.serve(async (request) => {
     // Fail closed if the verification service cannot be reached.
   }
   const hostname = verification?.hostname ?? ''
-  const allowedHostname = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonez-digital-platform.pages.dev']).has(hostname) ||
-    hostname.endsWith('.stonez-digital-platform.pages.dev')
+  const allowedHostname = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonez-digital-platform.pages.dev']).has(hostname)
   if (!verification?.success || !allowedHostname) {
     return json(403, { error: 'Bot verification failed. Please try again.' }, origin)
   }
