@@ -113,7 +113,7 @@ where the platform supports environment isolation. Confirm the production
 hostname is allowed by the proxy Origin policy and preview-only origins are not
 allowed in production.
 
-Do not deploy the Supabase guard yet. Do not deploy the Supabase guard yet. Production Pages configuration may be
+Do not deploy the Supabase guard yet. Production Pages configuration may be
 prepared only after confirming the secret and key are being entered into the
 server-side Pages environment, never as `VITE_*` values. The optional edge
 rate-limit binding is not required for this Pages Functions cutover.
@@ -209,8 +209,9 @@ function versions. Never copy secret values into chat, shell history, or logs.
   2 at the time of that test.
 - Deployed `submit-contact` was version 11, ACTIVE, `verify_jwt: false`, and
   did not enforce the proxy secret.
-- Proxy secret synchronization was previously performed for Supabase project
-  secrets and Cloudflare preview. Production Pages runtime variables/secrets
-  were not configured at last inspection.
+- The production Pages server-side `SUPABASE_URL` and `SUPABASE_ANON_KEY`
+  variables were configured at the latest recorded inspection, but the
+  production `CONTACT_PROXY_SECRET` was not. The production secret still needs
+  secure synchronization with the Supabase project secret before cutover.
 - No production guarded-function deployment or production configuration change
   is authorized by this runbook.
