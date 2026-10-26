@@ -94,22 +94,22 @@ jobs:
           fi
           echo "PASS: untrusted-origin synthetic POST returned HTTP 403 before configuration, rate limiting, or upstream forwarding"
 
-      - name: Verify allowed-origin malformed POST is rejected
+      - name: Verify malformed POST is rejected by contact validation
         env:
           PREVIEW_URL: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
-          ALLOWED_PREVIEW_ORIGIN: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
+          ALLOWED_CONTACT_ORIGIN: https://stonez-digital-platform.pages.dev
         run: |
           set -euo pipefail
           status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
             --output /tmp/contact-malformed.json --write-out '%{http_code}' \
             --request POST \
-            --header "Origin: $ALLOWED_PREVIEW_ORIGIN" \
+            --header "Origin: $ALLOWED_CONTACT_ORIGIN" \
             --header 'Content-Type: application/json' \
             --data '{}' \
             "$PREVIEW_URL/api/contact")
           if [ "$status" != "400" ]; then
             cat /tmp/contact-malformed.json
-            echo "FAIL: allowed-origin POST with body exactly {} expected HTTP 400, got $status"
+            echo "FAIL: malformed POST from a backend-allowed origin expected HTTP 400, got $status"
             exit 1
           fi
           if ! grep -qi 'invalid contact request' /tmp/contact-malformed.json; then
@@ -117,7 +117,7 @@ jobs:
             echo "FAIL: malformed POST did not return the expected invalid-contact-request error"
             exit 1
           fi
-          echo "PASS: allowed-origin POST with body exactly {} returned HTTP 400 Invalid contact request; no valid contact data was submitted"
+          echo "PASS: malformed POST returned HTTP 400 Invalid contact request; no valid contact data was submitted"
 
       - name: Verify allowed-origin preflight without submitting contact data
         env:
@@ -128,7 +128,7 @@ jobs:
           status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
             --output /tmp/contact-preflight.txt --write-out '%{http_code}' \
             --request OPTIONS \
-            --header "Origin: $ALLOWED_PREVIEW_ORIGIN" \
+            --header "Origin: $ALLOWED_CONTACT_ORIGIN" \
             --header 'Access-Control-Request-Method: POST' \
             --header 'Access-Control-Request-Headers: content-type' \
             "$PREVIEW_URL/api/contact")
@@ -141,11 +141,11 @@ jobs:
           headers=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
             --dump-header - --output /dev/null \
             --request OPTIONS \
-            --header "Origin: $ALLOWED_PREVIEW_ORIGIN" \
+            --header "Origin: $ALLOWED_CONTACT_ORIGIN" \
             --header 'Access-Control-Request-Method: POST' \
             --header 'Access-Control-Request-Headers: content-type' \
             "$PREVIEW_URL/api/contact")
-          printf '%s\n' "$headers" | grep -Fqi "access-control-allow-origin: $ALLOWED_PREVIEW_ORIGIN" || {
+          printf '%s\n' "$headers" | grep -Fqi "access-control-allow-origin: $ALLOWED_CONTACT_ORIGIN" || {
             printf '%s\n' "$headers"
             echo "FAIL: preflight did not return the exact allowed origin"
             exit 1
