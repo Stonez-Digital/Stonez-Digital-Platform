@@ -34,7 +34,7 @@ export function Header({ navigate }: { navigate: Navigate }) {
     <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
       <nav className="nav shell" aria-label="Main navigation">
         <a className="brand" href="/" onClick={goHome} aria-label="Stonez Digital home">
-          <img src="/image.png" alt="" width="44" height="44" />
+          <img src="/20fd7038-0ca1-4c24-90a0-5891a68eb0e4.jpeg" alt="" width="44" height="44" />
           <span>Stonez <em>Digital</em></span>
         </a>
         <ul className={`nav-links ${open ? 'is-open' : ''}`}>
@@ -53,7 +53,7 @@ export function Footer({ navigate }: { navigate: Navigate }) {
   return (
     <footer className="site-footer">
       <div className="shell footer-grid">
-        <div><div className="brand"><img src="/image.png" alt="" width="42" height="42" /><span>Stonez <em>Digital</em></span></div><p>Building secure, intelligent digital solutions around real problems.</p></div>
+        <div><div className="brand"><img src="/20fd7038-0ca1-4c24-90a0-5891a68eb0e4.jpeg" alt="" width="42" height="42" /><span>Stonez <em>Digital</em></span></div><p>Building secure, intelligent digital solutions around real problems.</p></div>
         <div><h3>Explore</h3><button onClick={() => navigate('/')}>Home</button><button onClick={() => navigate('/privacy')}>Privacy</button><button onClick={() => navigate('/terms')}>Terms</button></div>
         <div><h3>Connect</h3><a href={`mailto:${site.email}`}>{site.email}</a><div className="socials"><a href={site.github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github /></a><a href={site.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin /></a></div></div>
       </div>
