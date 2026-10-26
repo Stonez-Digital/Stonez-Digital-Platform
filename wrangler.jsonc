@@ -18,6 +18,9 @@
     "not_found_handling": "single-page-application"
   },
   "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://esueoyfmbaentkmlgnxx.supabase.co"
+    },
     "ratelimits": [
       {
         "name": "CONTACT_RATE_LIMITER",
