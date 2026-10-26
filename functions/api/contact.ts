@@ -4,7 +4,9 @@ interface RateLimitBinding {
 
 interface Env {
   CONTACT_PROXY_SECRET: string
-  CONTACT_RATE_LIMITER: RateLimitBinding
+  // Optional on Pages: rate limiting is enforced by submit-contact's Turnstile + database RPC.
+  // A Worker deployment may additionally bind CONTACT_RATE_LIMITER for per-IP edge throttling.
+  CONTACT_RATE_LIMITER?: RateLimitBinding
   SUPABASE_URL: string
   SUPABASE_ANON_KEY: string
   CONTACT_PREVIEW_ORIGIN?: string
@@ -74,12 +76,14 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   const clientAddress = request.headers.get('CF-Connecting-IP')
   if (!clientAddress) return json(403, { error: 'Request could not be verified' }, origin, allowedOrigins)
 
-  try {
-    const rate = await env.CONTACT_RATE_LIMITER.limit({ key: clientAddress })
-    if (!rate.success) return json(429, { error: 'Too many requests. Please try again later.' }, origin, allowedOrigins)
-  } catch {
-    console.error('Contact edge rate limiter unavailable')
-    return json(503, { error: 'Service unavailable' }, origin)
+  if (env.CONTACT_RATE_LIMITER) {
+    try {
+      const rate = await env.CONTACT_RATE_LIMITER.limit({ key: clientAddress })
+      if (!rate.success) return json(429, { error: 'Too many requests. Please try again later.' }, origin, allowedOrigins)
+    } catch {
+      console.error('Contact edge rate limiter unavailable')
+      return json(503, { error: 'Service unavailable' }, origin, allowedOrigins)
+    }
   }
 
   let body: string
