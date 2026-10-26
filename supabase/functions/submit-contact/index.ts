@@ -120,6 +120,20 @@ Deno.serve(async (request) => {
     })
   }
 
+  // Only the Cloudflare Pages proxy may reach the contact-processing path.
+  // This check must run before payload parsing, Turnstile, rate-limit RPCs, or inserts.
+  const expectedProxySecret = Deno.env.get('CONTACT_PROXY_SECRET') ?? ''
+  const suppliedProxySecret = request.headers.get('x-stonez-contact-proxy') ?? ''
+  let proxySecretMatches = expectedProxySecret.length > 0 && suppliedProxySecret.length === expectedProxySecret.length
+  if (proxySecretMatches) {
+    let difference = 0
+    for (let i = 0; i < expectedProxySecret.length; i += 1) {
+      difference |= expectedProxySecret.charCodeAt(i) ^ suppliedProxySecret.charCodeAt(i)
+    }
+    proxySecretMatches = difference === 0
+  }
+  if (!proxySecretMatches) return json(401, { error: 'Unauthorized' }, origin)
+
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, origin)
   if (origin && !isAllowedOrigin(origin)) return json(403, { error: 'Origin not allowed' }, origin)
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {

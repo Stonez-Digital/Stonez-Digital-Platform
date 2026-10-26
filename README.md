@@ -8,7 +8,7 @@ Maintainable React and Vite source for the [Stonez Digital](https://stonezdigita
 - Vite 6
 - Supabase authentication, database access, and contact Edge Function
 - Lucide icons
-- Cloudflare Pages hosting
+- Cloudflare Pages static assets and Pages Functions (the current public hostname is `stonez-digital-platform.pages.dev`)
 
 ## Local development
 
@@ -26,6 +26,12 @@ The public Supabase URL and publishable key have production fallbacks so the dep
 - The administrator route requires an authenticated Supabase user with a matching `admin_users` row. Supported roles are `super_admin`, `admin`, and read-only `viewer`.
 - Supabase Row Level Security remains the authoritative control for reading or changing `contact_submissions`; the browser role check is an additional guard, not a replacement for RLS.
 - The `submit-contact` Edge Function must validate and normalize every field server-side, reject bot submissions, and apply abuse or rate limits independently of the public form.
+
+- The browser submits contact requests to the same-origin Pages Function endpoint `/api/contact`; it must not send a proxy credential.
+- `functions/api/contact.ts` handles the contact proxy, and `functions/api/[[catchall]].ts` returns JSON 404 responses for unknown API paths so they cannot fall through to the SPA HTML fallback.
+- Pages Functions does not rely on a separately deployed Worker or a Workers Rate Limiting binding. Keep Supabase Turnstile and the server-side five-per-hour hashed-email limit enabled; the optional edge limiter is not a cutover prerequisite.
+- The Supabase `submit-contact` function requires the server-only `CONTACT_PROXY_SECRET` header before parsing the body or calling Turnstile, the rate-limit RPC, or the database. Set the same high-entropy secret independently as a Cloudflare Pages Function secret and a Supabase Edge Function secret. Never put it in a `VITE_*` variable, client code, or committed file.
+- Deployment must be coordinated to avoid breaking the live form: (1) configure Pages server-side `SUPABASE_URL` and `SUPABASE_ANON_KEY` variables and a high-entropy `CONTACT_PROXY_SECRET` secret; (2) set the identical secret in Supabase Edge Function secrets; (3) deploy the reviewed Pages Function and frontend while the current Supabase function remains active; (4) verify rejection/no-write behavior; (5) only then deploy the updated `submit-contact` Edge Function that enforces the secret. Until step 5 completes, direct calls to the old function may still be accepted, so treat the window as an incomplete rollout. Do not deploy the Supabase guard first, because the currently deployed browser form still calls Supabase directly.
 - Cloudflare Pages serves equivalent security headers from `public/_headers`; verify response headers and browser behaviour after each deployment.
 - Contact submissions require server-verified Cloudflare Turnstile. The function does not trust caller-supplied IP headers for rate limiting; instead, it applies the existing atomic rate-limit RPC to a salted hash of the normalized email, capped at five requests per hour. Turnstile is mandatory because email-based limits alone can be bypassed with multiple addresses. The server validates Turnstile's success and hostname and fails closed if verification is unavailable.
 
@@ -57,14 +63,15 @@ Do not expose administrator credentials in source, test fixtures, or hosting var
 
 ## Deployment
 
-- **Current deployment:** Cloudflare Pages at `https://stonez-digital-platform.pages.dev`.
-- No custom domain is configured yet; the Pages URL is the current public address.
+- **Current public hostname:** `https://stonez-digital-platform.pages.dev`.
+- The Git-connected Cloudflare Pages project serves static assets from `dist/` and deploys routes from the repository's `functions/` directory.
 - **Build command:** `npm run build`.
-- **Build output directory:** `dist/`.
+- **Assets directory:** `dist/`.
 - **Root directory:** repository root.
 - **Public Supabase configuration:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. These are browser-visible public configuration values; never put service-role credentials in Vite variables.
+- **Pages Function runtime variables:** configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` as server-side Pages variables. Configure `CONTACT_PROXY_SECRET` as a Pages secret, not a plain variable. Set the identical secret in Supabase Edge Function secrets before deploying the Supabase guard.
 
-The site is a client-side React SPA. Because there is no top-level `404.html`, Cloudflare Pages already serves the root app for non-asset routes such as `/admin` and `/reset-password`. Do not add a catch-all `/* /index.html 200` redirect: Cloudflare reports that rule as an infinite loop and ignores it.
+The site is a client-side React SPA. Pages serves client-side routes through its SPA fallback while `functions/api/[[catchall]].ts` keeps unknown `/api/*` paths out of that fallback.
 
 The Cloudflare project is linked to the private `Stonez-Digital/Stonez-Digital-Platform` repository on `main`. Automatic and preview builds watch the app source, public assets, Supabase configuration, Vite/TypeScript configuration, package manifests, this README, and root and nested repository paths.
 
