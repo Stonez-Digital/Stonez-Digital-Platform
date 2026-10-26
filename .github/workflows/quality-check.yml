@@ -35,6 +35,8 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Test Cloudflare contact proxy with synthetic requests
+        run: deno run --no-prompt scripts/ci/contact-proxy-test.ts
       - name: Test trusted contact IP resolution
         run: deno test --no-lock supabase/functions/_shared/client-address_test.ts
       - name: Start isolated mock Supabase REST API
