@@ -54,12 +54,18 @@ At inspection time:
   as unavailable until the chosen deployment model supports and exposes it.
   Existing Supabase Turnstile and database rate limits must remain enabled.
 
-**Implication:** the preview smoke tests prove the PR preview route works, but
-the current production deployment does not yet serve that Pages Function route.
-The cutover plan must use the actual Pages deployment flow (or explicitly decide
-to migrate the public hostname to a separately managed Worker). Do not mix these
-deployment models or assume that a successful Wrangler build deploys a Pages
-Function.
+**Deployment decision for this PR: use Git-connected Cloudflare Pages Functions**
+for the existing `stonez-digital-platform.pages.dev` production hostname. The
+PR already includes `functions/api/contact.ts` and an API catch-all, and the
+Pages preview verifies that runtime. Do not migrate the public hostname to a
+separately managed Worker as part of this change. The separate Wrangler Worker
+build is not evidence that Pages production has the proxy route; only the
+production Pages deployment can establish that.
+
+The optional `CONTACT_RATE_LIMITER` binding is not a cutover prerequisite for
+Pages. Keep Supabase Turnstile and database rate limiting enabled. Do not claim
+the optional Pages edge limiter is active unless the actual Pages runtime
+supports and exposes that binding.
 
 ## Phase 0 — preflight and change freeze
 
@@ -72,23 +78,23 @@ Confirm all of the following:
 - [ ] PR head CI checks are green and PR #20 remains unmerged.
 - [ ] The production contact form's current route and active deployment are
       documented; do not submit unnecessary real contact data.
-- [ ] The team has chosen **one** target deployment model: Git-connected Pages
-      Functions (consistent with the existing Pages project), or a separately
-      managed Worker with explicit routing. The runbook below assumes Pages
-      Functions unless that decision is changed and reviewed.
+- [x] Target deployment model selected: Git-connected Pages Functions on the
+      existing production hostname. A separate Worker/custom-domain migration is
+      out of scope for this PR.
 - [ ] The Pages production environment can receive the required server-side
       bindings and secret without putting them in `VITE_*` variables.
-- [ ] The numeric `CONTACT_RATE_LIMITER` namespace ID is unique in the account
-      and supported by the selected runtime. Do not assume the ID in
-      `wrangler.jsonc` is automatically bound in Pages.
+- [ ] Do not depend on the optional `CONTACT_RATE_LIMITER` binding in Pages.
+      Keep Supabase Turnstile and database rate limits enabled; verify them
+      independently as part of acceptance.
 - [ ] Preview-only settings/origins are not being treated as production settings.
 - [ ] A high-entropy secret (at least 32 random bytes) is available in a secure
       operator session. Never print it. If its value is unavailable, generate a
       new secret and synchronize both endpoints during the planned window.
 
-**Stop** if the deployment model, runtime bindings, or secret synchronization
-cannot be confirmed. No production setting has been changed as part of this
-preparation.
+**Stop** if the required Pages production bindings or secret synchronization
+cannot be confirmed. The deployment model is selected; production runtime
+configuration and cutover remain unperformed. No production setting has been
+changed as part of this preparation.
 
 ## Phase 1 — prepare production configuration (no deploy)
 
@@ -105,8 +111,10 @@ where the platform supports environment isolation. Confirm the production
 hostname is allowed by the proxy Origin policy and preview-only origins are not
 allowed in production.
 
-Do not deploy the Supabase guard yet. Do not make a production config change
-until the Pages/Worker deployment model and binding behavior are resolved.
+Do not deploy the Supabase guard yet. Do not deploy the Supabase guard yet. Production Pages configuration may be
+prepared only after confirming the secret and key are being entered into the
+server-side Pages environment, never as `VITE_*` values. The optional edge
+rate-limit binding is not required for this Pages Functions cutover.
 
 ## Phase 2 — deploy proxy/frontend first
 
@@ -192,8 +200,8 @@ function versions. Never copy secret values into chat, shell history, or logs.
 
 ## Current state at last verification
 
-- PR #20 head at this runbook revision: `7d74da9bff83a6b7ed27ef86f820d08f78198236`.
-- All six checks on that commit passed.
+- This runbook was reconciled on PR branch commit `6e4d87b247314dd8e553c8167ed6f7a90fdcf89e`; check status should be read from the latest PR head, not this historical note.
+- The selected production model is Git-connected Pages Functions. The current production deployment still has no proxy route; do not treat preview/Worker builds as production verification.
 - PR remains open, draft, and unmerged.
 - Preview malformed request returned HTTP 400; recorded contact row count remained
   2 at the time of that test.
@@ -201,6 +209,6 @@ function versions. Never copy secret values into chat, shell history, or logs.
   did not enforce the proxy secret.
 - Proxy secret synchronization was previously performed for Supabase project
   secrets and Cloudflare preview. Production Pages runtime variables/secrets
-  were not configured.
+  were not configured at last inspection.
 - No production guarded-function deployment or production configuration change
   is authorized by this runbook.
