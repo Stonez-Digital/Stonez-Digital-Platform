@@ -12,7 +12,7 @@ jobs:
   capture:
     name: Capture desktop and mobile hero
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
       - name: Install Playwright test runner dependency
         run: npm install --no-save --package-lock=false playwright
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Start local production preview
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/vite-preview.log 2>&1 &
