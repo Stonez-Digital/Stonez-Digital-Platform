@@ -1,0 +1,89 @@
+name: Visual Preview Check
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture desktop and mobile hero
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build production bundle
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start local production preview
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/vite-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/vite-preview.log
+          exit 1
+      - name: Capture screenshots and verify hero
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs/promises';
+          await fs.mkdir('visual-artifacts', { recursive: true });
+          const browser = await chromium.launch({ headless: true });
+          let failed = false;
+          for (const viewport of [
+            { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
+            { name: 'desktop', width: 1440, height: 1000, isMobile: false, hasTouch: false }
+          ]) {
+            const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, isMobile: viewport.isMobile, hasTouch: viewport.hasTouch, deviceScaleFactor: 1 });
+            const errors = [];
+            page.on('pageerror', error => errors.push(error.message));
+            await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+            await page.screenshot({ path: `visual-artifacts/${viewport.name}.png`, fullPage: true });
+            const hero = await page.evaluate(() => {
+              const heading = document.querySelector('.hero-copy-centered h1');
+              const lines = [...document.querySelectorAll('.hero-copy-centered .hero-line')];
+              const logo = document.querySelector('.orbit-hero .orbit-logo-spin');
+              const rect = element => {
+                if (!element) return null;
+                const r = element.getBoundingClientRect();
+                const style = getComputedStyle(element);
+                return { x: r.x, y: r.y, width: r.width, height: r.height, opacity: style.opacity, visibility: style.visibility, display: style.display };
+              };
+              return { heading: rect(heading), lines: lines.map(rect), logo: rect(logo), title: document.title };
+            });
+            const visible = item => item && item.width > 0 && item.height > 0 && item.opacity !== '0' && item.visibility === 'visible' && item.display !== 'none';
+            if (!visible(hero.heading) || hero.lines.length < 4 || hero.lines.some(line => !visible(line)) || !visible(hero.logo) || errors.length) {
+              failed = true;
+              console.error(`FAIL ${viewport.name}`, JSON.stringify({ hero, errors }));
+            } else {
+              console.log(`PASS ${viewport.name}: heading and all ${hero.lines.length} headline lines visible; rotating logo element visible.`);
+            }
+            await page.close();
+          }
+          await browser.close();
+          if (failed) process.exit(1);
+          NODE
+      - name: Upload visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-visual-evidence
+          path: visual-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
