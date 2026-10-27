@@ -518,3 +518,32 @@ main, .site-footer { min-width: 0; }
 
 /* Slightly raise the homepage hero eyebrow without shifting the headline or other content. */
 .hero-copy-centered > .eyebrow { transform: translateY(-8px); }
+
+
+/* Service cards: concrete scope, outcomes, and a useful next step. */
+.service-grid { align-items: stretch; }
+.service { display: flex; flex-direction: column; min-width: 0; min-height: 100%; }
+.service-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.service-number { color: #7d8da2; font: 700 .78rem 'Space Grotesk'; letter-spacing: .12em; }
+.service h3 { min-height: 2.35em; line-height: 1.2; }
+.service-scope { margin-top: 20px; padding-top: 17px; border-top: 1px solid rgba(184,202,224,.12); }
+.service-scope > strong { color: #dce5f0; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+.service-scope ul { list-style: none; display: grid; gap: 10px; margin: 13px 0 0; padding: 0; }
+.service-scope li { position: relative; padding-left: 17px; color: #a9b7c8; font-size: .83rem; line-height: 1.5; }
+.service-scope li::before { content: ''; position: absolute; left: 0; top: .58em; width: 6px; height: 6px; border-radius: 50%; background: #ff7078; }
+.service .service-outcome { margin: 18px 0 0; padding: 12px; border-radius: 10px; background: rgba(255,255,255,.025); font-size: .82rem; line-height: 1.65; }
+.service-outcome strong { color: #e5edf7; }
+.service-link { display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin-top: auto; padding-top: 20px; color: #ff7a82; font-size: .84rem; font-weight: 700; }
+.service-link svg { width: 16px; transition: transform .2s ease; }
+.service-link:hover { color: #fff; }
+.service-link:hover svg { transform: translateX(3px); }
+.service-link:focus-visible { outline: 2px solid #ff7a82; outline-offset: 5px; border-radius: 3px; }
+@media (max-width: 950px) {
+  .service h3 { min-height: 0; }
+}
+@media (max-width: 640px) {
+  .service-grid { margin-top: 28px; }
+  .service { padding: 22px; }
+  .service-scope { margin-top: 16px; padding-top: 14px; }
+  .service-link { min-height: 44px; padding-top: 14px; }
+}

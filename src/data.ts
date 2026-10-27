@@ -104,12 +104,42 @@ export const projects: Project[] = [
 ]
 
 export const services = [
-  ['Custom Software Development', 'Secure applications and platforms designed around real operational needs.'],
-  ['Artificial Intelligence', 'Responsible AI systems, intelligent automation, analysis, and decision support.'],
-  ['Cybersecurity', 'Security-conscious engineering, assessments, monitoring, and protective solutions.'],
-  ['Web Applications', 'Fast, accessible, responsive experiences for organizations and communities.'],
-  ['Business Automation', 'Connected workflows that reduce repetitive work and improve visibility.'],
-  ['Cloud & Data Systems', 'Scalable infrastructure, integrations, databases, APIs, and analytics.'],
+  {
+    title: 'Custom Software Development',
+    description: 'Purpose-built software for the way your organization actually works—from internal tools to multi-role business platforms.',
+    scope: ['Requirements & architecture', 'Role-based workflows', 'API and database integration'],
+    outcome: 'A maintainable product shaped around your users, processes, and growth plans.',
+  },
+  {
+    title: 'Artificial Intelligence',
+    description: 'Practical AI features that support people and decisions, with clear boundaries around data, reliability, and human oversight.',
+    scope: ['AI-assisted analysis', 'Intelligent workflow support', 'Evaluation and responsible integration'],
+    outcome: 'Useful automation and decision support without treating AI output as unquestionable.',
+  },
+  {
+    title: 'Cybersecurity',
+    description: 'Security-conscious engineering that helps reduce avoidable exposure across application logic, identity, data, and operations.',
+    scope: ['Access-control design', 'Input validation and abuse resistance', 'Security reviews and monitoring plans'],
+    outcome: 'Stronger safeguards and clearer evidence of what has—and has not—been verified.',
+  },
+  {
+    title: 'Web Applications',
+    description: 'Responsive web experiences that make services easier to access and operational tasks easier to complete.',
+    scope: ['Frontend and backend development', 'Accessible responsive interfaces', 'Authentication and user journeys'],
+    outcome: 'A coherent experience across devices, user roles, and essential workflows.',
+  },
+  {
+    title: 'Business Automation',
+    description: 'Connected workflows that reduce repetitive manual work and make handoffs, status, and accountability easier to follow.',
+    scope: ['Workflow mapping', 'System integrations', 'Notifications and operational dashboards'],
+    outcome: 'Less avoidable repetition and better visibility into work as it moves.',
+  },
+  {
+    title: 'Cloud & Data Systems',
+    description: 'Reliable foundations for applications: APIs, databases, cloud deployment, backups, and useful data flows.',
+    scope: ['API and database design', 'Cloud deployment and integrations', 'Backup and recovery planning'],
+    outcome: 'Systems that are easier to operate, observe, maintain, and recover.',
+  },
 ] as const
 
 export const process = [
