@@ -51,7 +51,7 @@
 /* Keep the brand orbit visible as atmosphere, never as foreground content. */
 .hero-copy-centered .orbit-hero {
   z-index: 0;
-  opacity: .07;
+  opacity: .018;
   pointer-events: none;
 }
 
@@ -68,7 +68,7 @@
   .hero-copy-centered .orbit-hero {
     top: 22%;
     width: min(46vw, 176px);
-    opacity: .055;
+    opacity: .012;
   }
 
   .hero-copy-centered .orbit-hero .orbit-logo-spin {
