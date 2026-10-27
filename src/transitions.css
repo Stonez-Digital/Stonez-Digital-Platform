@@ -48,6 +48,34 @@
   }
 }
 
+/* Keep the hero headline readable while the brand orbit remains decorative. */
+.hero-copy-centered .orbit-hero {
+  z-index: 0;
+  opacity: .24;
+}
+
+.hero-copy-centered > .eyebrow,
+.hero-copy-centered h1,
+.hero-copy-centered > p,
+.hero-copy-centered .hero-actions,
+.hero-copy-centered .capability-line {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 640px) {
+  .hero-copy-centered .orbit-hero {
+    top: 39%;
+    width: min(68vw, 260px);
+    opacity: .16;
+  }
+
+  .hero-copy-centered .orbit-hero .orbit-logo-spin {
+    width: 72px;
+    height: 72px;
+  }
+}
+
 /* Give navigation and project actions a consistent, deliberate response. */
 .nav-links a,
 .project-card-actions a,
