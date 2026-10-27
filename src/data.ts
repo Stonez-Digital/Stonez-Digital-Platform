@@ -23,7 +23,7 @@ export const projects: Project[] = [
     description: 'A live organizational platform bringing programme applications, participant and mentor workflows, volunteer coordination, events, resources, donations, and administration into one digital experience.',
     capabilities: ['User registration', 'Role-based dashboards', 'Programme applications', 'Mentor management', 'Volunteer management', 'Events', 'Donations', 'Administration'],
     status: 'Live',
-    statusNote: 'Live: the public website is available at careercarecenter.com.ng. The case study describes the platform's scope; individual workflows should be judged against the current deployed version.',
+    statusNote: 'Live: the public website is available at careercarecenter.com.ng. The case study describes the platform scope; individual workflows should be judged against the current deployed version.',
     image: '/career-care-center/image.png',
     liveUrl: 'https://careercarecenter.com.ng',
     repositoryUrl: 'https://github.com/Stonez-Digital/career-care-center',
