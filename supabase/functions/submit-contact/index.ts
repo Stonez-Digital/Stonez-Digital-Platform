@@ -132,7 +132,9 @@ Deno.serve(async (request) => {
     }
     proxySecretMatches = difference === 0
   }
-  if (!proxySecretMatches) return json(401, { error: 'Unauthorized' }, origin)
+  if (!proxySecretMatches) {
+    return json(401, { error: 'Unauthorized' }, origin)
+  }
 
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed' }, origin)
   if (origin && !isAllowedOrigin(origin)) return json(403, { error: 'Origin not allowed' }, origin)
