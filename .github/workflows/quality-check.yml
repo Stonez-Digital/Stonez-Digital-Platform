@@ -102,6 +102,25 @@ jobs:
             exit 1
           fi
 
+          # Payload validation is tested locally with a synthetic proxy credential and an isolated mock upstream.
+          # This does not contact the deployed Supabase project or write production data.
+          malformed_status=$(curl --silent --show-error --output /tmp/malformed-contact-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
+            --data '{}' http://127.0.0.1:8000/)
+          if [ "$malformed_status" != "400" ] || ! jq -e '.error == "Invalid contact request"' /tmp/malformed-contact-response.json >/dev/null; then
+            cat /tmp/malformed-contact-response.json
+            echo "Expected malformed synthetic contact payload to return HTTP 400 Invalid contact request; got $malformed_status"
+            exit 1
+          fi
+          malformed_stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
+          if ! jq -e '.rateLimitCalls == 0 and .submissionInserts == 0' <<<"$malformed_stats" >/dev/null; then
+            echo "Malformed payload reached rate limiting or insertion in the isolated mock:"
+            jq . <<<"$malformed_stats"
+            exit 1
+          fi
+          echo "PASS: malformed synthetic payload returns HTTP 400 before rate limiting or inserts."
+
           missing_token_payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":""}'
           missing_token_status=$(curl --silent --show-error --output /tmp/missing-token-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
