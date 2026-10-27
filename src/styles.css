@@ -514,3 +514,7 @@ main, .site-footer { min-width: 0; }
 .activity-source.client{color:#fcd34d;background:rgba(234,179,8,.1)}
 .activity-footnote{margin-top:16px;color:#7c8a9c;font-size:.76rem;line-height:1.6}
 @media(max-width:640px){.admin-tabs{width:calc(100% - 28px)}.admin-tabs button{padding:10px 9px;font-size:.78rem}.activity-panel .admin-filters{grid-template-columns:1fr}.activity-item-top{flex-direction:column;gap:6px}.activity-item{padding:15px}}
+
+
+/* Slightly raise the homepage hero eyebrow without shifting the headline or other content. */
+.hero-copy-centered > .eyebrow { transform: translateY(-8px); }
