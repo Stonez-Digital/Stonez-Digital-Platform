@@ -122,7 +122,7 @@ jobs:
       - name: Verify allowed-origin preflight without submitting contact data
         env:
           PREVIEW_URL: https://fix-contact-preview-auth-dia.stonez-digital-platform.pages.dev
-          ALLOWED_PREVIEW_ORIGIN: https://fix-contact-preview-auth-dia.stonez-digital-platform.pages.dev
+          ALLOWED_PREVIEW_ORIGIN: https://security-contact-proxy-auth.stonez-digital-platform.pages.dev
         run: |
           set -euo pipefail
           status=$(curl --silent --show-error --connect-timeout 5 --max-time 15 \
