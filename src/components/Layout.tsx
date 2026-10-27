@@ -4,7 +4,7 @@ import { site } from '../config'
 
 type Navigate = (path: string) => void
 
-const navItems = ['about', 'services', 'solutions', 'projects', 'security', 'process', 'contact']
+const navItems = ['home', 'about', 'services', 'solutions', 'projects', 'security', 'process', 'contact']
 
 export function Header({ navigate }: { navigate: Navigate }) {
   const [open, setOpen] = useState(false)
@@ -38,7 +38,7 @@ export function Header({ navigate }: { navigate: Navigate }) {
           <span>Stonez <em>Digital</em></span>
         </a>
         <ul className={`nav-links ${open ? 'is-open' : ''}`}>
-          {navItems.map((item) => <li key={item}><a href={`#${item}`} onClick={(event) => goTo(event, item)}>{item === 'process' ? 'How We Work' : item}</a></li>)}
+          {navItems.map((item) => <li key={item}><a href={`#${item}`} onClick={(event) => goTo(event, item)}>{item === 'process' ? 'How We Work' : item === 'home' ? 'Home' : item}</a></li>)}
         </ul>
         <a className="button nav-cta" href="#contact" onClick={(event) => goTo(event, 'contact')}>Start a Project</a>
         <button className="menu-button" type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'}>
