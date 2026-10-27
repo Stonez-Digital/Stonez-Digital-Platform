@@ -133,13 +133,6 @@ Deno.serve(async (request) => {
     proxySecretMatches = difference === 0
   }
   if (!proxySecretMatches) {
-    // Temporary value-free diagnostic for the reviewed auth investigation.
-    // Never log secret values, lengths, hashes, or request bodies.
-    console.warn('submit-contact proxy authentication diagnostic', {
-      expected_secret_configured: expectedProxySecret.length > 0,
-      incoming_header_present: suppliedProxySecret.length > 0,
-      secret_comparison_succeeded: proxySecretMatches,
-    })
     return json(401, { error: 'Unauthorized' }, origin)
   }
 
