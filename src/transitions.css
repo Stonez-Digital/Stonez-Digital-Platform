@@ -48,10 +48,11 @@
   }
 }
 
-/* Keep the hero headline readable while the brand orbit remains decorative. */
+/* Keep the brand orbit visible as atmosphere, never as foreground content. */
 .hero-copy-centered .orbit-hero {
   z-index: 0;
-  opacity: .24;
+  opacity: .07;
+  pointer-events: none;
 }
 
 .hero-copy-centered > .eyebrow,
@@ -65,14 +66,14 @@
 
 @media (max-width: 640px) {
   .hero-copy-centered .orbit-hero {
-    top: 39%;
-    width: min(68vw, 260px);
-    opacity: .16;
+    top: 22%;
+    width: min(46vw, 176px);
+    opacity: .055;
   }
 
   .hero-copy-centered .orbit-hero .orbit-logo-spin {
-    width: 72px;
-    height: 72px;
+    width: 56px;
+    height: 56px;
   }
 }
 
