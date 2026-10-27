@@ -1,6 +1,8 @@
 name: Phase 1 Security Smoke Checks
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "23 3 * * 1"
