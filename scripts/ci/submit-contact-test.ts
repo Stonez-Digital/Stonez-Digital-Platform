@@ -8,10 +8,11 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const body = init?.body instanceof URLSearchParams ? init.body : new URLSearchParams(typeof init?.body === 'string' ? init.body : '')
     const token = body.get('response')
     const valid = body.get('secret') === 'local-runtime-turnstile-secret' &&
-      (token === 'synthetic-valid-turnstile-token' || token === 'synthetic-preview-host-token')
+      (token === 'synthetic-valid-turnstile-token' || token === 'synthetic-preview-host-token' || token === 'synthetic-production-host-token')
     return new Response(JSON.stringify({
       success: valid,
       hostname: token === 'synthetic-preview-host-token' ? '22b12d06.stonez-digital-platform.pages.dev' :
+        token === 'synthetic-production-host-token' ? 'stonezdigital.com.ng' :
         valid ? 'stonez-digital-platform.pages.dev' : '',
     }), { status: 200, headers: { 'content-type': 'application/json' } })
   }
