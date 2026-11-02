@@ -1,7 +1,7 @@
 export const site = {
   name: 'Stonez Digital',
   domain: 'https://stonez-digital-platform.pages.dev',
-  email: 'stonezdigital217@gmail.com',
+  email: 'info@stonezdigital.com.ng',
   whatsapp: '2347053422790',
   whatsappDisplay: '+234 705 342 2790',
   github: 'https://github.com/Onoja217',
