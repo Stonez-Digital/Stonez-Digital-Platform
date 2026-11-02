@@ -51,6 +51,25 @@ const request = (headers: Record<string, string> = {}) => new Request('https://s
 })
 
 try {
+  for (const productionOrigin of [
+    'https://stonezdigital.com.ng',
+    'https://www.stonezdigital.com.ng',
+  ]) {
+    const preflight = await onRequest({
+      request: new Request('https://stonez-digital-platform.pages.dev/api/contact', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: productionOrigin,
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'content-type',
+        },
+      }),
+      env,
+    } as Parameters<typeof onRequest>[0])
+    assert(preflight.status === 204, `production origin ${productionOrigin} should pass preflight`)
+    assert(preflight.headers.get('Access-Control-Allow-Origin') === productionOrigin, 'preflight must reflect the exact approved production origin')
+  }
+
   const deniedOrigin = await onRequest({
     request: request({ Origin: 'https://attacker.example' }),
     env,
