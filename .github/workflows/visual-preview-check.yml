@@ -40,7 +40,7 @@ jobs:
           done
           cat /tmp/vite-preview.log
           exit 1
-      - name: Capture screenshots and verify hero
+      - name: Capture screenshots and verify premium homepage
         run: |
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
@@ -52,29 +52,57 @@ jobs:
             { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
             { name: 'desktop', width: 1440, height: 1000, isMobile: false, hasTouch: false }
           ]) {
-            const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height }, isMobile: viewport.isMobile, hasTouch: viewport.hasTouch, deviceScaleFactor: 1 });
+            const page = await browser.newPage({
+              viewport: { width: viewport.width, height: viewport.height },
+              isMobile: viewport.isMobile,
+              hasTouch: viewport.hasTouch,
+              deviceScaleFactor: 1
+            });
             const errors = [];
             page.on('pageerror', error => errors.push(error.message));
             await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
             await page.screenshot({ path: `visual-artifacts/${viewport.name}.png`, fullPage: true });
             const hero = await page.evaluate(() => {
-              const heading = document.querySelector('.hero-copy-centered h1');
-              const lines = [...document.querySelectorAll('.hero-copy-centered .hero-line')];
-              const logo = document.querySelector('.orbit-hero .orbit-logo-spin');
               const rect = element => {
                 if (!element) return null;
                 const r = element.getBoundingClientRect();
                 const style = getComputedStyle(element);
-                return { x: r.x, y: r.y, width: r.width, height: r.height, opacity: style.opacity, visibility: style.visibility, display: style.display };
+                return {
+                  x: r.x, y: r.y, width: r.width, height: r.height,
+                  opacity: style.opacity, visibility: style.visibility, display: style.display
+                };
               };
-              return { heading: rect(heading), lines: lines.map(rect), logo: rect(logo), title: document.title };
+              const heading = document.querySelector('.hero-premium-copy h1');
+              const visual = document.querySelector('.hero-visual');
+              const disciplines = [...document.querySelectorAll('.hero-discipline-grid > div')];
+              const primaryAction = document.querySelector('.hero-premium-copy .hero-actions a');
+              return {
+                heading: rect(heading),
+                headingText: heading?.innerText ?? '',
+                visual: rect(visual),
+                disciplineCount: disciplines.length,
+                disciplines: disciplines.map(rect),
+                primaryAction: rect(primaryAction),
+                viewportWidth: document.documentElement.clientWidth,
+                documentWidth: document.documentElement.scrollWidth,
+                title: document.title
+              };
             });
-            const visible = item => item && item.width > 0 && item.height > 0 && item.opacity !== '0' && item.visibility === 'visible' && item.display !== 'none';
-            if (!visible(hero.heading) || hero.lines.length < 4 || hero.lines.some(line => !visible(line)) || !visible(hero.logo) || errors.length) {
+            const visible = item =>
+              item && item.width > 0 && item.height > 0 &&
+              item.opacity !== '0' && item.visibility === 'visible' && item.display !== 'none';
+            const issues = [];
+            if (!visible(hero.heading) || !hero.headingText.includes('real-world impact')) issues.push('premium headline is missing or not visible');
+            if (!visible(hero.visual)) issues.push('brand visual panel is missing or not visible');
+            if (hero.disciplineCount !== 4 || hero.disciplines.some(item => !visible(item))) issues.push('all four engineering disciplines must be visible');
+            if (!visible(hero.primaryAction)) issues.push('primary call to action is missing or not visible');
+            if (hero.documentWidth > hero.viewportWidth) issues.push('horizontal page overflow detected');
+            if (errors.length) issues.push(`browser errors: ${errors.join('; ')}`);
+            if (issues.length) {
               failed = true;
-              console.error(`FAIL ${viewport.name}`, JSON.stringify({ hero, errors }));
+              console.error(`FAIL ${viewport.name}: ${issues.join(' | ')}`, JSON.stringify(hero));
             } else {
-              console.log(`PASS ${viewport.name}: heading and all ${hero.lines.length} headline lines visible; rotating logo element visible.`);
+              console.log(`PASS ${viewport.name}: headline, brand panel, four disciplines, primary action, and responsive width verified.`);
             }
             await page.close();
           }
