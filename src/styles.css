@@ -537,3 +537,182 @@ main, .site-footer { min-width: 0; }
   .service-scope { margin-top: 16px; padding-top: 14px; }
   .service-link { min-height: 44px; padding-top: 14px; }
 }
+
+
+/* Premium homepage hero — editorial hierarchy, restrained motion, and a purposeful product visual. */
+.hero-premium {
+  min-height: 760px;
+  padding: 104px 0 72px;
+  background:
+    radial-gradient(ellipse at 78% 48%, rgba(43,120,184,.19), transparent 38%),
+    radial-gradient(ellipse at 10% 18%, rgba(220,31,42,.13), transparent 32%),
+    #050b14;
+}
+.hero-premium .hero-grid { opacity: .48; }
+.hero-glow {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  right: -180px;
+  top: 90px;
+  border-radius: 50%;
+  background: rgba(43,120,184,.08);
+  filter: blur(90px);
+  pointer-events: none;
+}
+.hero-premium-inner {
+  min-height: 620px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, .85fr);
+  gap: clamp(42px, 7vw, 100px);
+}
+.hero-premium-copy { max-width: 680px; }
+.hero-premium-copy h1 {
+  max-width: 720px;
+  margin-top: 26px;
+  font-size: clamp(3.15rem, 6vw, 5.45rem);
+  line-height: 1.02;
+  letter-spacing: -.065em;
+  font-weight: 700;
+}
+.hero-premium-copy h1 em {
+  background: linear-gradient(100deg, #ff6670 8%, #e7a0a5 52%, #79b8e8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-style: normal;
+}
+.hero-premium-copy > p {
+  max-width: 590px;
+  margin-top: 25px;
+  color: #aebdce;
+  font-size: clamp(1rem, 1.4vw, 1.13rem);
+  line-height: 1.8;
+}
+.hero-premium-copy .hero-actions { margin-top: 30px; }
+.hero-premium-copy .button { min-height: 50px; padding-inline: 21px; }
+.hero-assurance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 36px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(184,202,224,.13);
+}
+.hero-assurance span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #91a2b7;
+  font-size: .75rem;
+  letter-spacing: .015em;
+}
+.hero-assurance svg { width: 15px; height: 15px; color: #ff7a82; }
+.hero-visual {
+  position: relative;
+  align-self: center;
+  min-height: 500px;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(184,202,224,.17);
+  border-radius: 28px;
+  background:
+    linear-gradient(145deg, rgba(16,34,56,.96), rgba(6,15,27,.96)),
+    #0b1727;
+  box-shadow: 0 34px 90px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.04);
+}
+.hero-visual::before {
+  content: "";
+  position: absolute;
+  width: 310px;
+  height: 310px;
+  right: -120px;
+  top: -130px;
+  border: 1px solid rgba(82,164,231,.2);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px rgba(82,164,231,.025), 0 0 0 70px rgba(82,164,231,.018);
+}
+.hero-visual-top,.hero-visual-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: #778ba3;
+  font: 600 .66rem 'DM Sans',sans-serif;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.visual-status { display: inline-flex; align-items: center; gap: 8px; }
+.visual-status i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #72d6a0; box-shadow: 0 0 14px rgba(114,214,160,.65);
+}
+.hero-brand-panel {
+  position: relative;
+  z-index: 1;
+  min-height: 315px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 32px clamp(18px,3vw,38px);
+  margin-top: 12px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 20px;
+  background: linear-gradient(125deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+}
+.hero-brand-mark {
+  width: 76px; height: 76px; display: grid; place-items: center;
+  margin-bottom: 19px; border-radius: 22px;
+  background: #fff; box-shadow: 0 12px 35px rgba(0,0,0,.25);
+}
+.hero-brand-mark img { width: 68px; height: 68px; object-fit: contain; border-radius: 17px; }
+.hero-brand-kicker {
+  color: #ff8990; font-size: .68rem; font-weight: 700;
+  letter-spacing: .2em; text-transform: uppercase;
+}
+.hero-brand-panel strong {
+  margin-top: 10px;
+  font: 600 clamp(1.8rem,3vw,2.65rem)/1.05 'Space Grotesk',sans-serif;
+  letter-spacing: -.045em;
+}
+.hero-brand-panel strong em { color: #82bde9; font-style: normal; }
+.hero-brand-panel p { margin: 12px 0 0; font-size: .85rem; color: #9aabc0; }
+.hero-discipline-grid {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 8px;
+  margin-top: 13px;
+}
+.hero-discipline-grid > div {
+  min-width: 0; min-height: 72px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid rgba(184,202,224,.11); border-radius: 13px;
+  background: rgba(255,255,255,.025);
+  color: #b8c8d9; font-size: .68rem;
+}
+.hero-discipline-grid svg { width: 18px; height: 18px; color: #ff7a82; }
+.hero-visual-foot { margin-top: 19px; font-size: .58rem; letter-spacing: .11em; }
+.hero-visual-foot span:first-child { color: #a0b1c4; }
+@media (max-width: 950px) {
+  .hero-premium { padding-top: 100px; }
+  .hero-premium-inner { grid-template-columns: 1fr; gap: 42px; padding: 64px 0 54px; }
+  .hero-premium-copy { max-width: 760px; }
+  .hero-visual { width: min(100%,620px); min-height: 0; justify-self: center; }
+}
+@media (max-width: 640px) {
+  .hero-premium { padding-top: 72px; }
+  .hero-premium-inner { gap: 34px; padding: 65px 0 42px; }
+  .hero-premium-copy h1 { font-size: clamp(2.75rem, 12vw, 4rem); letter-spacing: -.06em; }
+  .hero-premium-copy > p { font-size: .98rem; }
+  .hero-premium-copy .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-premium-copy .hero-actions .button { width: 100%; }
+  .hero-assurance { display: grid; grid-template-columns: 1fr; gap: 11px; margin-top: 27px; }
+  .hero-visual { padding: 13px; border-radius: 21px; }
+  .hero-brand-panel { min-height: 285px; padding: 25px 20px; }
+  .hero-discipline-grid { grid-template-columns: repeat(2,1fr); }
+  .hero-discipline-grid > div { min-height: 62px; flex-direction: row; justify-content: flex-start; padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-premium *, .hero-premium *::before { animation: none !important; transition: none !important; }
+}

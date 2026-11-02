@@ -29,14 +29,21 @@ export function HomePage({ navigate }: Props) {
   return (
     <SiteLayout navigate={navigate}>
       <main id="main-content">
-        <section id="home" className="hero hero-showcase"><div className="hero-grid" /><div className="shell hero-inner hero-inner-centered">
-          <div className="hero-copy hero-copy-centered">
+        <section id="home" className="hero hero-showcase hero-premium"><div className="hero-grid" /><div className="hero-glow" aria-hidden="true" /><div className="shell hero-inner hero-premium-inner">
+          <div className="hero-copy hero-premium-copy">
             <span className="eyebrow"><Sparkles />Software Engineering & Digital Products</span>
-            <h1 aria-label="Engineering Digital Products That Solve Real Problems"><span className="hero-line">Engineering</span><span className="hero-line"><em>Digital Products</em></span><span className="hero-line">That Solve</span><span className="hero-line">Real Problems</span></h1>
-            <div className="orbit orbit-hero" aria-hidden="true"><div className="orbit-ring one"/><div className="orbit-ring two"/><div className="orbit-core"><img className="orbit-logo-spin" src="/20fd7038-0ca1-4c24-90a0-5891a68eb0e4.jpeg" alt="Stonez Digital logo" width="56" height="56" /><span>Stonez Digital</span></div><BrainCircuit className="orbit-node north"/><ShieldCheck className="orbit-node east"/><Cloud className="orbit-node south"/><Workflow className="orbit-node west"/></div>
-            <p>Practical software, AI-enabled systems, and digital platforms built to solve real problems.</p>
-            <div className="hero-actions"><a className="button" href="#projects">Explore Our Work <ArrowRight /></a><a className="button secondary" href="#contact">Start a Project</a></div>
-            <div className="capability-line">Software • AI • Cybersecurity • Cloud • Digital Innovation</div>
+            <h1 aria-label="We engineer digital products for real-world impact">We engineer<br /><em>digital products</em><br />for real-world impact.</h1>
+            <p>From custom software and intelligent workflows to secure cloud platforms, we turn complex challenges into useful, dependable digital experiences.</p>
+            <div className="hero-actions"><a className="button" href="#projects">Explore our work <ArrowRight /></a><a className="button secondary" href="#contact">Start a conversation</a></div>
+            <div className="hero-assurance"><span><ShieldCheck /> Security-minded engineering</span><span><Workflow /> Thoughtful delivery</span><span><Cloud /> Cloud-ready systems</span></div>
+          </div>
+          <div className="hero-visual" aria-label="Stonez Digital engineering disciplines">
+            <div className="hero-visual-top"><span className="visual-status"><i /> Built with purpose</span><span className="visual-index">SD / 01</span></div>
+            <div className="hero-brand-panel"><div className="hero-brand-mark"><img src="/20fd7038-0ca1-4c24-90a0-5891a68eb0e4.jpeg" alt="Stonez Digital" width="76" height="76" /></div><span className="hero-brand-kicker">Stonez Digital</span><strong>Ideas into<br /><em>working systems.</em></strong><p>Engineering for people, operations, and progress.</p></div>
+            <div className="hero-discipline-grid">
+              <div><Code2 /><span>Software</span></div><div><BrainCircuit /><span>Intelligence</span></div><div><ShieldCheck /><span>Security</span></div><div><Cloud /><span>Cloud</span></div>
+            </div>
+            <div className="hero-visual-foot"><span>Discover. Design. Build. Improve.</span><span>01 — 04</span></div>
           </div>
         </div></section>
 
