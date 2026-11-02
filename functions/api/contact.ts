@@ -15,6 +15,8 @@ interface Env {
 const productionAllowedOrigins = [
   'https://stonezdigital.com',
   'https://www.stonezdigital.com',
+  'https://stonezdigital.com.ng',
+  'https://www.stonezdigital.com.ng',
   'https://stonez-digital-platform.pages.dev',
 ]
 
