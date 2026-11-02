@@ -3,6 +3,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4'
 const allowedOrigins = new Set([
   'https://stonezdigital.com',
   'https://www.stonezdigital.com',
+  'https://stonezdigital.com.ng',
+  'https://www.stonezdigital.com.ng',
   'https://stonez-digital-platform.pages.dev',
 ])
 const projectTypes = new Set([
@@ -183,7 +185,7 @@ Deno.serve(async (request) => {
     // Fail closed if the verification service cannot be reached.
   }
   const hostname = verification?.hostname ?? ''
-  const allowedHostname = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonez-digital-platform.pages.dev']).has(hostname)
+  const allowedHostname = new Set(['stonezdigital.com', 'www.stonezdigital.com', 'stonezdigital.com.ng', 'www.stonezdigital.com.ng', 'stonez-digital-platform.pages.dev']).has(hostname)
   if (!verification?.success || !allowedHostname) {
     return json(403, { error: 'Bot verification failed. Please try again.' }, origin)
   }
