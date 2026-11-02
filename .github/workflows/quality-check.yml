@@ -165,6 +165,18 @@ jobs:
             exit 1
           fi
 
+          production_host_payload="${payload/synthetic-valid-turnstile-token/synthetic-production-host-token}"
+          production_host_status=$(curl --silent --show-error --output /tmp/production-host-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
+            --header 'origin: https://stonezdigital.com.ng' \
+            --data "$production_host_payload" http://127.0.0.1:8000/)
+          if [ "$production_host_status" != "200" ] || ! jq -e '.success == true' /tmp/production-host-response.json >/dev/null; then
+            cat /tmp/production-host-response.json
+            echo "Expected the production .com.ng hostname to pass origin and Turnstile checks; got $production_host_status"
+            exit 1
+          fi
+
           preview_origin_status=$(curl --silent --show-error --output /tmp/preview-origin-response.json --write-out '%{http_code}' \
             --request POST --header 'content-type: application/json' \
             --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
@@ -189,11 +201,11 @@ jobs:
           fi
 
           stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
-          if ! jq -e '.rateLimitCalls == 2 and .submissionInserts == 2 and (.rateLimitKeyHashes | length) == 2 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1]' <<<"$stats" >/dev/null; then
+          if ! jq -e '.rateLimitCalls == 3 and .submissionInserts == 3 and (.rateLimitKeyHashes | length) == 3 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1] and .rateLimitKeyHashes[1] == .rateLimitKeyHashes[2]' <<<"$stats" >/dev/null; then
             echo "Unexpected mock database call counts after rejected and accepted requests:"
             jq . <<<"$stats"
             exit 1
           fi
 
           echo "PASS: missing and invalid Turnstile tokens are rejected before database access."
-          echo "PASS: valid Turnstile-verified requests succeed both with no IP headers and with spoofed forwarding headers; the same email produces the same salted rate-limit hash."
+          echo "PASS: valid Turnstile-verified requests succeed for Pages and production .com.ng hostnames, both with no IP headers and with spoofed forwarding headers; the same email produces the same salted rate-limit hash."
