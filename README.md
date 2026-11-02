@@ -1,6 +1,6 @@
 # Stonez Digital Platform
 
-Maintainable React and Vite source for the [Stonez Digital](https://stonezdigital.com/) website.
+Maintainable React and Vite source for the [Stonez Digital](https://stonezdigital.com.ng/) website.
 
 ## Technology
 
@@ -8,7 +8,7 @@ Maintainable React and Vite source for the [Stonez Digital](https://stonezdigita
 - Vite 6
 - Supabase authentication, database access, and contact Edge Function
 - Lucide icons
-- Cloudflare Pages static assets and Pages Functions (the current public hostname is `stonez-digital-platform.pages.dev`)
+- Cloudflare Pages static assets and Pages Functions (the production hostname is `stonezdigital.com.ng`)
 
 ## Local development
 
@@ -63,7 +63,7 @@ Do not expose administrator credentials in source, test fixtures, or hosting var
 
 ## Deployment
 
-- **Current public hostname:** `https://stonez-digital-platform.pages.dev`.
+- **Production hostname:** `https://stonezdigital.com.ng` (with `https://www.stonezdigital.com.ng` redirect/alternate host).
 - The Git-connected Cloudflare Pages project serves static assets from `dist/` and deploys routes from the repository's `functions/` directory.
 - **Build command:** `npm run build`.
 - **Assets directory:** `dist/`.
