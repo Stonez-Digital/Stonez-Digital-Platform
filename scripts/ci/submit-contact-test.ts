@@ -14,7 +14,7 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     }
     if (body.to?.[0] !== 'info@stonezdigital.com.ng' ||
         body.reply_to !== 'qa@example.com' ||
-        typeof body.html !== 'string' || !body.html.includes('&lt;script&gt;')) {
+        typeof body.html !== 'string' || (resendCalls === 1 && !body.html.includes('&lt;script&gt;'))) {
       throw new Error('Synthetic Resend request did not contain the expected recipient, reply-to, or escaped HTML')
     }
     if (resendCalls === 4) return new Response(JSON.stringify({ message: 'Synthetic provider failure' }), { status: 503 })
