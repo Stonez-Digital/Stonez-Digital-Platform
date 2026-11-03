@@ -215,7 +215,7 @@ jobs:
           fi
 
           stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
-          if ! jq -e '.rateLimitCalls == 4 and .submissionInserts == 4 and (.rateLimitKeyHashes | length) == 3 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1] and .rateLimitKeyHashes[1] == .rateLimitKeyHashes[2]' <<<"$stats" >/dev/null; then
+          if ! jq -e '.rateLimitCalls == 4 and .submissionInserts == 4 and (.rateLimitKeyHashes | length) == 4 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1] and .rateLimitKeyHashes[1] == .rateLimitKeyHashes[2] and .rateLimitKeyHashes[2] == .rateLimitKeyHashes[3]' <<<"$stats" >/dev/null; then
             echo "Unexpected mock database call counts after rejected and accepted requests:"
             jq . <<<"$stats"
             exit 1
