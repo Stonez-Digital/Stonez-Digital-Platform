@@ -204,9 +204,9 @@ jobs:
 
           # A Resend outage must not invalidate an enquiry that was already saved.
           failure_payload='{"fullName":"Synthetic Email Failure","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic test for a failing email provider; database save must still succeed.","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
-          provider_failure_status=$(curl --silent --show-error --output /tmp/provider-failure-response.json --write-out '%{http_code}' \\
-            --request POST --header 'content-type: application/json' \\
-            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \\
+          provider_failure_status=$(curl --silent --show-error --output /tmp/provider-failure-response.json --write-out '%{http_code}' \
+            --request POST --header 'content-type: application/json' \
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \
             --data "$failure_payload" http://127.0.0.1:8000/)
           if [ "$provider_failure_status" != "200" ] || ! jq -e '.success == true' /tmp/provider-failure-response.json >/dev/null; then
             cat /tmp/provider-failure-response.json
