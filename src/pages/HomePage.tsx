@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Bot, BrainCircuit, Cloud, Code2, Database, ExternalLink, Gauge, Github, Layers3, LockKeyhole, Search, ShieldCheck, Sparkles, Workflow } from 'lucide-react'
 import { ContactForm } from '../components/ContactForm'
 import { SectionHeading, SiteLayout } from '../components/Layout'
@@ -15,6 +15,32 @@ const projectFilters = [
   { label: 'Research & development', value: 'Research & Development' },
 ] as const
 
+function ScrollBackdrop() {
+  const backdropRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const backdrop = backdropRef.current
+    if (!backdrop) return
+
+    let frame = 0
+    const update = () => {
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(() => {
+        backdrop.classList.toggle('is-active', window.scrollY > 72)
+      })
+    }
+
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  return <div ref={backdropRef} className="scroll-backdrop" aria-hidden="true"><img src="/stonez-scroll-background.webp" alt="" /></div>
+}
+
 export function HomePage({ navigate }: Props) {
   const [activeFilter, setActiveFilter] = useState<string>('all')
   const [searchTerm, setSearchTerm] = useState('')
@@ -28,6 +54,7 @@ export function HomePage({ navigate }: Props) {
   useMetadata({ title: 'Stonez Digital — Software Engineering, AI & Digital Products', description: 'Explore Stonez Digital software projects, live products, work in development, and cybersecurity research. Practical engineering, clearly documented.' })
   return (
     <SiteLayout navigate={navigate}>
+      <ScrollBackdrop />
       <main id="main-content">
         <section id="home" className="hero hero-showcase hero-premium"><div className="hero-grid" /><div className="hero-glow" aria-hidden="true" /><div className="shell hero-inner hero-premium-inner">
           <div className="hero-copy hero-premium-copy">

@@ -818,3 +818,46 @@ main, .site-footer { min-width: 0; }
 @media(prefers-reduced-motion:reduce) {
  .premium-header *, .site-footer *, .enquiry, .button, .service-link { transition:none !important; }
 }
+
+
+/* Scroll-reactive cinematic background: restrained contrast and mobile-safe motion. */
+.scroll-backdrop {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .055;
+  transition: opacity 900ms ease;
+  contain: paint;
+}
+.scroll-backdrop.is-active { opacity: .19; }
+.scroll-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5,11,20,.56), rgba(5,11,20,.72) 52%, rgba(5,11,20,.9)),
+    linear-gradient(90deg, rgba(5,11,20,.68), rgba(5,11,20,.22) 52%, rgba(5,11,20,.68));
+}
+.scroll-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  transform: scale(1.035);
+  filter: saturate(.72) contrast(.94);
+  transition: transform 1400ms cubic-bezier(.2,.7,.2,1), filter 900ms ease;
+}
+.scroll-backdrop.is-active img { transform: scale(1.075) translateY(-.5%); filter: saturate(.88) contrast(1); }
+#main-content { position: relative; z-index: 1; }
+.site-footer { z-index: 1; }
+@media (max-width: 700px) {
+  .scroll-backdrop { opacity: .045; }
+  .scroll-backdrop.is-active { opacity: .14; }
+  .scroll-backdrop img { object-position: 58% center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-backdrop, .scroll-backdrop img { transition: none !important; }
+  .scroll-backdrop img, .scroll-backdrop.is-active img { transform: none; }
+}
