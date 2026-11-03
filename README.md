@@ -45,7 +45,9 @@ Never expose `SUPABASE_SERVICE_ROLE_KEY`, `RATE_LIMIT_SALT`, or `TURNSTILE_SECRE
 ```bash
 npx supabase login
 npx supabase link --project-ref esueoyfmbaentkmlgnxx
-npx supabase secrets set RATE_LIMIT_SALT="$(openssl rand -hex 32)" TURNSTILE_SECRET_KEY="YOUR_TURNSTILE_SECRET_KEY"
+npx supabase secrets set RATE_LIMIT_SALT="$(openssl rand -hex 32)" TURNSTILE_SECRET_KEY="YOUR_TURNSTILE_SECRET_KEY" RESEND_API_KEY="YOUR_RESEND_API_KEY" CONTACT_NOTIFICATION_FROM="Stonez Digital <notifications@stonezdigital.com.ng>"
+Contact email notifications use Resend and are sent to `info@stonezdigital.com.ng` after the enquiry is successfully stored. Configure `RESEND_API_KEY` and `CONTACT_NOTIFICATION_FROM` as Supabase Edge Function secrets; the sender address/domain must be verified in your Resend account before production use. Notification delivery is best-effort: provider errors are logged server-side and do not discard a saved enquiry or make the contact form report a failed submission. Do not put the Resend key in Cloudflare Pages client variables or commit it to the repository.
+
 npx supabase functions deploy submit-contact
 ```
 
