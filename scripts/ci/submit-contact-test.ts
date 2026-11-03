@@ -6,6 +6,7 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   if (url === 'https://api.resend.com/emails') {
     resendCalls += 1
+    console.log(`SYNTHETIC_RESEND_CALL_${resendCalls}`)
     const headers = new Headers(init?.headers)
     const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}')
     if (headers.get('Authorization') !== 'Bearer local-runtime-resend-key') {
