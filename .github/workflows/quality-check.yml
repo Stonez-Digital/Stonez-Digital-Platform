@@ -72,7 +72,7 @@ jobs:
           fi
           curl --fail --silent --show-error http://127.0.0.1:54321/_health >/dev/null
 
-          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database.","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
+          payload='{"fullName":"Synthetic QA","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic runtime check only; this request is handled by an in-memory mock, not a real database. <script>alert(1)</script>","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
 
           # Direct requests without the proxy credential must stop before Turnstile or database access.
           direct_status=$(curl --silent --show-error --output /tmp/direct-unauth-response.json --write-out '%{http_code}' \
