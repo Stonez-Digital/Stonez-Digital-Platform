@@ -142,12 +142,12 @@ async function sendContactNotification(payload: ContactPayload) {
     '',
     'Project details:',
     payload.description,
-  ].join('\\n')
+  ].join('\n')
   const htmlFields = fields
     .filter((field): field is readonly [string, string] => Boolean(field[1]))
     .map(([label, value]) => `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`)
     .join('')
-  const html = `<h2>New Stonez Digital website enquiry</h2>${htmlFields}<hr><h3>Project details</h3><p>${escapeHtml(payload.description).replace(/\\n/g, '<br>')}</p>`
+  const html = `<h2>New Stonez Digital website enquiry</h2>${htmlFields}<hr><h3>Project details</h3><p>${escapeHtml(payload.description).replace(/\n/g, '<br>')}</p>`
 
   try {
     const response = await fetch('https://api.resend.com/emails', {
