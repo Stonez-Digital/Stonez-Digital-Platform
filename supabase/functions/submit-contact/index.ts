@@ -106,6 +106,74 @@ async function hash(value: string) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] ?? character)
+}
+
+async function sendContactNotification(payload: ContactPayload) {
+  const resendApiKey = Deno.env.get('RESEND_API_KEY')
+  const from = Deno.env.get('CONTACT_NOTIFICATION_FROM')
+  if (!resendApiKey || !from) {
+    console.error('Contact notification is not configured; enquiry was saved without email notification')
+    return
+  }
+
+  const fields = [
+    ['Name', payload.fullName],
+    ['Email', payload.email],
+    ['Phone', payload.phone],
+    ['Organization', payload.organization],
+    ['Project type', payload.projectType],
+    ['Budget', payload.budget],
+    ['Timeline', payload.timeline],
+    ['Preferred contact method', payload.contactMethod],
+  ] as const
+  const textBody = [
+    'A new enquiry was submitted through the Stonez Digital website.',
+    '',
+    ...fields.flatMap(([label, value]) => value ? [`${label}: ${value}`] : []),
+    '',
+    'Project details:',
+    payload.description,
+  ].join('\\n')
+  const htmlFields = fields
+    .filter((field): field is readonly [string, string] => Boolean(field[1]))
+    .map(([label, value]) => `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`)
+    .join('')
+  const html = `<h2>New Stonez Digital website enquiry</h2>${htmlFields}<hr><h3>Project details</h3><p>${escapeHtml(payload.description).replace(/\\n/g, '<br>')}</p>`
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: ['info@stonezdigital.com.ng'],
+        reply_to: payload.email,
+        subject: `New ${payload.projectType} enquiry from ${payload.fullName}`,
+        text: textBody,
+        html,
+      }),
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!response.ok) {
+      console.error('Contact notification provider returned an error', { status: response.status })
+    }
+  } catch (error) {
+    console.error('Contact notification request failed', error instanceof Error ? error.message : 'unknown error')
+  }
+}
+
 Deno.serve(async (request) => {
   const origin = request.headers.get('origin')
 
@@ -224,6 +292,10 @@ Deno.serve(async (request) => {
     console.error('submit-contact insert failed', { code: insertError.code })
     return json(500, { error: 'Service unavailable' }, origin)
   }
+
+  // The database remains the source of truth. Email is best-effort so a provider
+  // outage cannot turn a saved enquiry into a failed form submission.
+  await sendContactNotification(payload)
 
   return new Response(successBody, { status: 200, headers: { ...jsonHeaders, ...corsHeaders(origin) } })
 })
