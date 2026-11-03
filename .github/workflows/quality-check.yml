@@ -223,4 +223,9 @@ jobs:
 
           echo "PASS: missing and invalid Turnstile tokens are rejected before database access."
           echo "PASS: valid Turnstile-verified requests succeed for Pages and production .com.ng hostnames, both with no IP headers and with spoofed forwarding headers; the same email produces the same salted rate-limit hash."
+          if ! grep -q 'SYNTHETIC_RESEND_CALL_4' /tmp/submit-contact.log; then
+            cat /tmp/submit-contact.log
+            echo "Expected the fourth synthetic enquiry to exercise the Resend provider-failure path"
+            exit 1
+          fi
           echo "PASS: Resend receives a server-side notification for accepted enquiries, and a synthetic provider failure does not invalidate the saved enquiry."
