@@ -48,6 +48,8 @@ jobs:
           RATE_LIMIT_SALT: local-runtime-test-salt-at-least-32-chars
           TURNSTILE_SECRET_KEY: local-runtime-turnstile-secret
           CONTACT_PROXY_SECRET: local-contact-proxy-secret-at-least-32-chars
+          RESEND_API_KEY: local-runtime-resend-key
+          CONTACT_NOTIFICATION_FROM: Stonez Digital <notifications@stonezdigital.com.ng>
         run: |
           set -euo pipefail
 
@@ -200,8 +202,20 @@ jobs:
             exit 1
           fi
 
+          # A Resend outage must not invalidate an enquiry that was already saved.
+          failure_payload='{"fullName":"Synthetic Email Failure","email":"qa@example.com","phone":"","organization":"","projectType":"Other","budget":"","timeline":"","contactMethod":"","description":"Synthetic test for a failing email provider; database save must still succeed.","website":"","turnstileToken":"synthetic-valid-turnstile-token"}'
+          provider_failure_status=$(curl --silent --show-error --output /tmp/provider-failure-response.json --write-out '%{http_code}' \\
+            --request POST --header 'content-type: application/json' \\
+            --header 'x-stonez-contact-proxy: local-contact-proxy-secret-at-least-32-chars' \\
+            --data "$failure_payload" http://127.0.0.1:8000/)
+          if [ "$provider_failure_status" != "200" ] || ! jq -e '.success == true' /tmp/provider-failure-response.json >/dev/null; then
+            cat /tmp/provider-failure-response.json
+            echo "A Resend provider failure must not fail a saved enquiry; got HTTP $provider_failure_status"
+            exit 1
+          fi
+
           stats=$(curl --fail --silent --show-error http://127.0.0.1:54321/_stats)
-          if ! jq -e '.rateLimitCalls == 3 and .submissionInserts == 3 and (.rateLimitKeyHashes | length) == 3 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1] and .rateLimitKeyHashes[1] == .rateLimitKeyHashes[2]' <<<"$stats" >/dev/null; then
+          if ! jq -e '.rateLimitCalls == 4 and .submissionInserts == 4 and (.rateLimitKeyHashes | length) == 3 and .rateLimitKeyHashes[0] == .rateLimitKeyHashes[1] and .rateLimitKeyHashes[1] == .rateLimitKeyHashes[2]' <<<"$stats" >/dev/null; then
             echo "Unexpected mock database call counts after rejected and accepted requests:"
             jq . <<<"$stats"
             exit 1
@@ -209,3 +223,4 @@ jobs:
 
           echo "PASS: missing and invalid Turnstile tokens are rejected before database access."
           echo "PASS: valid Turnstile-verified requests succeed for Pages and production .com.ng hostnames, both with no IP headers and with spoofed forwarding headers; the same email produces the same salted rate-limit hash."
+          echo "PASS: Resend receives a server-side notification for accepted enquiries, and a synthetic provider failure does not invalidate the saved enquiry."
