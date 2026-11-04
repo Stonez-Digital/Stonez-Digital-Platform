@@ -43,7 +43,7 @@ export const projects: Project[] = [
     status: 'Testing & Validation',
     statusNote: 'Production hardening and pilot-readiness work is underway. The platform layers are established, but live authenticated student save/submit/reopen/resume checks and cross-school access verification still need to be completed before broader readiness claims.',
     image: '/School%20Management%20Platform%20Logo.png',
-    liveUrl: 'https://stonez-school-management.onojamondayojonugba.workers.dev',
+    liveUrl: 'https://app.stonezdigital.com.ng',
     repositoryUrl: 'https://github.com/Stonez-Digital/user-management-app',
     technologies: ['Next.js', 'Go', 'Gin', 'Supabase', 'Cloudflare', 'Render'],
     overview: [
