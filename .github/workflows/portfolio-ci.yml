@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    name: Type-check, lint, and build
+    name: Type-check, lint, build, and route smoke tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -27,3 +27,9 @@ jobs:
         run: npm run check
       - name: Build production bundle
         run: npm run build
+      - name: Install Playwright test browser
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Smoke-test standalone routes and SEO metadata
+        run: node tests/route-smoke.mjs
