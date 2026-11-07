@@ -92,7 +92,7 @@ export const projects: Project[] = [
     capabilities: ['Service discovery', 'Construction and renovation enquiries', 'Procurement and supply requests', 'Cleaning and facility management enquiries', 'Repairs and maintenance requests', 'Quote requests with supporting attachments', 'Protected staff workspace', 'Enquiry and content management'],
     status: 'In Development',
     statusNote: 'The public business website and core enquiry experience are being developed and validated. The project is not presented as a completed enterprise operations system; remaining workflows and production acceptance checks must be verified before broader completion claims.',
-    image: '/fresh-culture/image.png',
+    image: '/fresh-culture/image.svg',
     liveUrl: 'https://freshcultureenterprises.com.ng',
     repositoryUrl: 'https://github.com/Onoja217/Fresh-Culture-Enterprises',
     technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Supabase Auth', 'PostgreSQL', 'Supabase Storage'],
