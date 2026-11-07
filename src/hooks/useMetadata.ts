@@ -10,6 +10,7 @@ export function useMetadata({ title, description, path = '/', robots = 'index, f
     setMeta('robots', robots)
     setMeta('og:title', title, 'property')
     setMeta('og:description', description, 'property')
+    setMeta('og:url', `${site.domain}${path}`, 'property')
     setMeta('twitter:title', title)
     setMeta('twitter:description', description)
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]') ?? document.head.appendChild(document.createElement('link'))
