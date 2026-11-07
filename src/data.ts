@@ -83,7 +83,7 @@ export const projects: Project[] = [
       'The work emphasizes privacy, human oversight, least privilege, clear audit trails, and resilient defensive controls.',
       'Public descriptions intentionally avoid confidential architecture, credentials, and sensitive operational security details.',
     ],
-  },,
+  },
   {
     slug: 'fresh-culture-enterprises',
     name: 'Fresh Culture Enterprises',
