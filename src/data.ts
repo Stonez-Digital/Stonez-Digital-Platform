@@ -83,6 +83,25 @@ export const projects: Project[] = [
       'The work emphasizes privacy, human oversight, least privilege, clear audit trails, and resilient defensive controls.',
       'Public descriptions intentionally avoid confidential architecture, credentials, and sensitive operational security details.',
     ],
+  },,
+  {
+    slug: 'fresh-culture-enterprises',
+    name: 'Fresh Culture Enterprises',
+    tagline: 'Business Services & Operations Platform',
+    description: 'A responsive business platform presenting construction and renovation, procurement and supplies, professional cleaning, facility management, and repairs and general maintenance. Customers can explore services and submit structured enquiries, while authorized staff manage business content and incoming requests.',
+    capabilities: ['Service discovery', 'Construction and renovation enquiries', 'Procurement and supply requests', 'Cleaning and facility management enquiries', 'Repairs and maintenance requests', 'Quote requests with supporting attachments', 'Protected staff workspace', 'Enquiry and content management'],
+    status: 'In Development',
+    statusNote: 'The public business website and core enquiry experience are being developed and validated. The project is not presented as a completed enterprise operations system; remaining workflows and production acceptance checks must be verified before broader completion claims.',
+    image: '/fresh-culture/image.png',
+    liveUrl: 'https://freshcultureenterprises.com.ng',
+    repositoryUrl: 'https://github.com/Onoja217/Fresh-Culture-Enterprises',
+    technologies: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Supabase Auth', 'PostgreSQL', 'Supabase Storage'],
+    overview: [
+      'Fresh Culture Enterprises provides customers with a clear digital entry point to the company’s construction and renovation, procurement and supplies, cleaning, facility management, and repairs services.',
+      'The platform is being built around structured customer enquiries and quote requests, including supporting attachments, alongside a protected staff workspace for reviewing enquiries and maintaining selected business content.',
+      'The application uses a React and TypeScript frontend with Supabase authentication, PostgreSQL data, and file storage. Public customer journeys are separated from staff-only administration and must be protected by server-side validation and database access policies.',
+      'The project remains in development and validation. The public website should not be interpreted as evidence that every planned business workflow or operational control is complete.',
+    ],
   },
 ]
 
